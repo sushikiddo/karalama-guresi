@@ -1,38 +1,67 @@
 // Dövüşü kare kare tek görüntüye döker: node araclar/serit.mjs
-// Beş uç çizim + kadro; her satır bir an, ekran/serit-<ad>.jpg
+// Tek eşleşme: node araclar/serit.mjs --mac atil-celme  ·  seçenekler: --liste
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
 const daire = (r, x = 125, y = 125) => Array.from({ length: 41 }, (_, i) => [x + r * Math.cos(i / 40 * 6.2832), y + r * Math.sin(i / 40 * 6.2832)].map((n) => Math.round(n * 10) / 10));
+const ellipse = (rx, ry, x, y) => daire(1, 0, 0).map(([u, v]) => [x + u * rx, y + v * ry]);
 const R = {
+  kucukkafa: { cizgiler: [ellipse(53, 63, 120, 145), daire(12, 119, 72)], boyalar: [
+    { x: 120, y: 138, renk: 'mavi', n: 2 }, { x: 119, y: 72, renk: 'sari', n: 2 }] },
+  copadam: { cizgiler: [daire(18, 112, 64), [[112, 82], [112, 145], [90, 182]], [[112, 145], [136, 179]],
+    [[86, 112], [112, 98], [138, 107]]], boyalar: [{ x: 112, y: 65, renk: 'pembe', n: 4 }] },
+  armut: { cizgiler: [[[123, 58], [137, 62], [143, 80], [139, 99], [162, 132], [169, 155],
+    [158, 181], [128, 189], [99, 182], [84, 161], [92, 127], [112, 99], [106, 84], [110, 64], [123, 58]]],
+    boyalar: [{ x: 124, y: 133, renk: 'yesil', n: 1 }] },
   cizgi: { cizgiler: [[[60, 125], [190, 130]]], boyalar: [] },
   nokta: { cizgiler: [[[125, 125]]], boyalar: [] },
   yuvarlak: { cizgiler: [daire(75)], boyalar: [{ x: 125, y: 125, renk: 'kirmizi', n: 1 }] },
   uzun: { cizgiler: [[[115, 30], [135, 30], [138, 220], [112, 220], [115, 30]]], boyalar: [{ x: 125, y: 125, renk: 'yesil', n: 1 }] },
   daginik: { cizgiler: [daire(20, 60, 60), daire(28, 170, 80), [[60, 180], [110, 160], [90, 210]], [[190, 190], [200, 200]]], boyalar: [{ x: 60, y: 60, renk: 'mavi', n: 4 }, { x: 170, y: 80, renk: 'sari', n: 4 }] },
 };
-const MAC = [
-  ['yuvarlak', 'uzun', ['atil', 'celme', 'dur'], ['celme', 'dur', 'atil']],
-  ['uzun', 'daginik', ['celme', 'dur', 'dur'], ['atil', 'dur', 'celme']],
-  ['nokta', 'yuvarlak', ['dur', 'atil', 'celme'], ['celme', 'atil', 'dur']],
-  ['cizgi', 'daginik', ['atil', 'dur', 'celme'], ['dur', 'atil', 'atil']],
-  ['kadro0', 'kadro4', ['celme', 'atil', 'dur'], ['dur', 'celme', 'atil']],
-];
+const uc = (hamle) => [hamle, hamle, hamle];
+const MAC = {
+  'atil-celme': ['kucukkafa', 'copadam', uc('atil'), uc('celme')],
+  'celme-dur': ['kadro0', 'kadro4', uc('celme'), uc('dur')],
+  'dur-atil': ['uzun', 'yuvarlak', uc('dur'), uc('atil')],
+  'atil-atil': ['yuvarlak', 'nokta', uc('atil'), uc('atil')],
+  'celme-celme': ['armut', 'copadam', uc('celme'), uc('celme')],
+  'dur-dur': ['daginik', 'cizgi', uc('dur'), uc('dur')],
+  'masaya': ['cizgi', 'daginik', ['atil', 'dur', 'celme'], ['dur', 'atil', 'atil']],
+};
+const secim = process.argv.indexOf('--mac');
+if (process.argv.includes('--liste')) {
+  console.log(Object.keys(MAC).join('\n'));
+  process.exit(0);
+}
+const eslesmeler = secim < 0 ? Object.entries(MAC) : [[process.argv[secim + 1], MAC[process.argv[secim + 1]]]];
+if (eslesmeler.some(([, m]) => !m)) {
+  throw new Error('Maç seçimi: ' + Object.keys(MAC).join(', '));
+}
 const sayfa = `<canvas id=c></canvas><script type=module>
 import {iskelet} from './js/iskelet.js'; import {raundKur,dogus} from './js/koreografi.js'; import {raunt} from './js/dovus.js';
 import {KADRO} from './js/kadro.js'; import {karakterSpriteHazirla} from './js/pastel.js'; import {sahneKur} from './js/sahne.js';
-const R=${JSON.stringify(R)}, W=300, H=300;
+const R=${JSON.stringify(R)}, W=220, H=220;
 window.serit=async([ad1,ad2,ha,hb],adim)=>{
   const kur=(ad)=>{const resim=ad.startsWith('kadro')?KADRO[ad[5]].resim:R[ad]; const isk=iskelet(resim); return {isk,sprite:karakterSpriteHazirla(resim,isk),huy:'kizgin'}};
   const A=kur(ad1),B=kur(ad2), r=raunt(A.isk.guc,B.isk.guc,ha,hb), k=raundKur(r,A.isk,B.isk);
   const t2=document.createElement('canvas'); t2.style.cssText='position:fixed;left:0;top:0;width:'+W+'px;height:'+H+'px'; document.body.append(t2);
   const s=sahneKur(t2); s.boyutla?.();
-  const kareler=[]; for(let t=0.7;t<1.5;t+=.4)kareler.push(['d',t*2]); for(let t=0;t<=k.sure;t+=adim)kareler.push(['f',t]);
-  const c=document.getElementById('c'); const n=8; c.width=n*W; c.height=Math.ceil(kareler.length/n)*H; const x=c.getContext('2d');
+  const kareler=[['d',1.55],['d',1.95],['d',2.55]];
+  const cevrim=new Set([k.sure,...k.olaylar.filter(o=>o.uzuv).map(o=>o.t)]);
+  for(let i=0;i*adim<=k.sure;i++)cevrim.add(i*adim);
+  for(const t of [...cevrim].sort((a,b)=>a-b))if(t>(kareler.at(-1)[0]==='f'?kareler.at(-1)[1]+.001:-1))kareler.push(['f',t]);
+  const c=document.getElementById('c'); const n=12; c.width=n*W; c.height=Math.ceil(kareler.length/n)*H; const x=c.getContext('2d');
+  let olayIdx=0, once=0;
   kareler.forEach(([m,t],i)=>{ const p=m==='f'?k.an(t):{a:dogus(A.isk,-70,1,t),b:dogus(B.isk,70,-1,t),kamera:{x:0,y:-20,en:300},yaprak:null};
-    s.ciz({a:{...A,poz:p.a},b:{...B,poz:p.b},kamera:p.kamera,yaprak:p.yaprak},0);
+    let dt=m==='f'?t-once:0;
+    if(m==='f')while(olayIdx<k.olaylar.length && k.olaylar[olayIdx].t<=t+.0001){
+      const olay=k.olaylar[olayIdx++];s.olayEkle(olay);dt=Math.min(dt,Math.max(0,t-olay.t));
+    }
+    s.ciz({a:{...A,poz:p.a},b:{...B,poz:p.b},kamera:p.kamera,yaprak:p.yaprak},dt);
+    if(m==='f')once=t;
     x.drawImage(t2,(i%n)*W,Math.floor(i/n)*H,W,H); x.fillStyle='#000'; x.font='16px sans-serif'; x.fillText(m+t.toFixed(2),(i%n)*W+6,Math.floor(i/n)*H+18);
   });
   t2.remove(); return c.toDataURL('image/jpeg',.8);
@@ -74,15 +103,17 @@ try {
   await gonder('Runtime.enable');
   await gonder('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/serit` });
   for (let i = 0; i < 60 && !(await js('window.hazir===true')); i++) await new Promise((r) => setTimeout(r, 100));
-  await gonder('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  console.log('tam hız:', await js('sure()'));
-  await gonder('Emulation.setCPUThrottlingRate', { rate: 4 });
-  console.log('işlemci 4 kat yavaş:', await js('sure()'));
-  await gonder('Emulation.setCPUThrottlingRate', { rate: 1 });
-  await gonder('Emulation.clearDeviceMetricsOverride');
-  for (const m of MAC) {
-    const veri = await js(`serit(${JSON.stringify(m)},0.2)`);
-    if (veri) { fs.writeFileSync(`ekran/serit-${m[0]}-${m[1]}.jpg`, Buffer.from(veri.split(',')[1], 'base64')); console.log(m[0], m[1]); }
+  if (process.argv.includes('--olc')) {
+    await gonder('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    console.log('tam hız:', await js('sure()'));
+    await gonder('Emulation.setCPUThrottlingRate', { rate: 4 });
+    console.log('işlemci 4 kat yavaş:', await js('sure()'));
+    await gonder('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await gonder('Emulation.clearDeviceMetricsOverride');
+  }
+  for (const [id, m] of eslesmeler) {
+    const veri = await js(`serit(${JSON.stringify(m)},0.1)`);
+    if (veri) { fs.writeFileSync(`ekran/serit-${id}.jpg`, Buffer.from(veri.split(',')[1], 'base64')); console.log(id); }
   }
 } finally {
   b.kill(); server.close();

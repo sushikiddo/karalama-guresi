@@ -36,7 +36,7 @@ function drawingSurface(cizgiler, kalinlik) {
     }
     return secilen;
   }
-  return { iz, dolu, yakin };
+  return { iz, halkalar, dolu, yakin };
 }
 
 function aralik(a, b) {
@@ -98,28 +98,53 @@ function gatherParts(cizgiler, kalinlik) {
   return kaymalar;
 }
 
-function seatEyes(yuzey, en, boy) {
-  const hedefY = -boy * 0.26;
-  const rx = sinirla(Math.max(Math.min(en, boy) * 0.16, en * 0.07), 2.6, 10);
-  const cift = (x, y, r, ayrim) => [-1, 1].map((yon) => ({ x: x + yon * ayrim, y, rx: r, ry: r * 1.24 }));
-  let secilen, enAz = Infinity;
-  for (const r of [rx, rx * 0.75, rx * 0.5]) {
-    const ayrim = r * 1.12;
-    for (let y = -boy / 2 + 1; y <= boy / 2; y += 2) {
-      for (let x = -en / 2 + ayrim; x <= en / 2 - ayrim; x += 2) {
-        const deger = Math.abs(y - hedefY) + Math.abs(x) * 0.6 + (rx - r) * 3;
-        if (deger >= enAz || !yuzey.dolu(x - ayrim, y) || !yuzey.dolu(x + ayrim, y)) continue;
-        enAz = deger;
-        secilen = cift(x, y, r, ayrim);
+function seatEyes(yuzey, en, boy, kalinlik) {
+  const kucukKafa = yuzey.halkalar.map((s) => ({ s, ...olcu({ cizgiler: [s] }) }))
+    .filter((k) => k.minY < -boy * 0.23 && k.maxY - k.minY >= 5 && k.maxY < boy * 0.1)
+    .sort((a, b) => a.minY - b.minY)[0];
+  const sinir = kucukKafa?.s;
+  const dolu = sinir ? drawingSurface([sinir], kalinlik).dolu : yuzey.dolu;
+  const ust = kucukKafa?.minY ?? -boy / 2, alt = kucukKafa?.maxY ?? boy / 2;
+  const sol = kucukKafa?.minX ?? -en / 2, sag = kucukKafa?.maxX ?? en / 2;
+  const hedefY = ust + (alt - ust) * (sinir ? 0.45 : 0.28);
+  const cift = (x, y, rx, ry, ayrim) => [-1, 1].map((yon) => ({ x: x + yon * ayrim, y, rx, ry }));
+  let enAz = Infinity, sonuc;
+  for (let y = ust + 0.75; y < alt - 0.5; y += 0.75) {
+    if (Math.abs(y - hedefY) > enAz) continue;
+    for (let x = sol; x < sag; x += 0.75) {
+      if (!dolu(x, y)) continue;
+      const bas = x;
+      while (x < sag && dolu(x, y)) x += 0.75;
+      const genislik = x - bas - 0.25;
+      const cx = (x + bas - 0.75) / 2;
+      for (const pay of [0.65, 0.59, 0.55]) {
+        const rx = Math.min(9.5, genislik * pay / 4.2);
+        const ayrim = rx * 1.1;
+        if (rx < 1.05) continue;
+        let ry = Math.min(rx * 1.16, (alt - ust) * 0.19);
+        const sigir = (r) => [-1, 1].every((yon) => {
+          const gx = cx + yon * ayrim;
+          return [[-rx, 0], [rx, 0], [0, -r], [0, r], [-rx * 0.7, -r * 0.7],
+            [rx * 0.7, -r * 0.7], [-rx * 0.7, r * 0.7], [rx * 0.7, r * 0.7]]
+            .every(([dx, dy]) => dolu(gx + dx, y + dy));
+        });
+        while (ry >= 1 && !sigir(ry)) ry -= 0.35;
+        if (ry < 1) continue;
+        const deger = Math.abs(y - hedefY) + Math.abs(cx - (sol + sag) / 2) * 0.18 +
+          (0.65 - pay) * 5 + Math.max(0, rx * 0.72 - ry) * 3;
+        if (deger < enAz) {
+          enAz = deger;
+          sonuc = { gozler: cift(cx, y, rx, ry, ayrim), yuzEn: genislik,
+            yuzSiniri: sinir ?? (yuzey.halkalar.length === 1 ? yuzey.halkalar[0] : null) };
+        }
+        break;
       }
     }
   }
-  if (secilen) return secilen;
+  if (sonuc) return sonuc;
   const [x, y] = yuzey.yakin(0, hedefY);
-  const ayrim = rx * 0.9;
-  const sol = yuzey.yakin(x - ayrim, y), sag = yuzey.yakin(x + ayrim, y);
-  if (sag[0] - sol[0] < rx || Math.abs(sag[1] - sol[1]) > rx) return cift(x, y - rx * 0.35, rx, ayrim);
-  return [sol, sag].map(([px, py]) => ({ x: px, y: py - rx * 0.5, rx, ry: rx * 1.24 }));
+  const rx = sinirla(kalinlik * 0.4, 1.25, 2.75);
+  return { gozler: cift(x, y - rx * 0.65, rx, rx * 1.05, rx * 1.08), yuzEn: rx * 6.4, yuzSiniri: null };
 }
 
 function analyzeScribble(cizgiler, kalinlik) {
@@ -143,7 +168,16 @@ function analyzeScribble(cizgiler, kalinlik) {
     kalcalar[1].x += kalinlik * 0.22;
   }
   const bacakBoy = sinirla(boy * 0.52, 23, 31);
-  return { en, boy, kalcalar, gozler: seatEyes(yuzey, en, boy), bacakBoy, ayakBoy: bacakBoy * 0.3 };
+  const yuz = seatEyes(yuzey, en, boy, kalinlik);
+  const omuzY = sinirla(yuz.gozler[0].y + boy * 0.29, -boy * 0.2, boy * 0.16);
+  const omuzlar = [-1, 1].map((yon) => {
+    const x = yon * (en - kalinlik) / 2;
+    const [px, py] = yuzey.yakin(x, omuzY, (dx, dy) => dx * dx + dy * dy * 4);
+    return { x: px + yon * kalinlik * 0.32, y: py };
+  });
+  const kolBoy = sinirla(30 + boy * 0.24 + en * 0.22, 32, 65);
+  return { en, boy, kalcalar, ...yuz, omuzlar, kolBoy, elBoy: sinirla(4.3 + Math.min(en, boy) * 0.034, 4.5, 7.4),
+    bacakBoy, ayakBoy: bacakBoy * 0.3, iz: yuzey.iz };
 }
 
 function boyaParcasi(alan, n, izler, kaymalar, olcek, cx, cy) {

@@ -1,4 +1,4 @@
-import { SAYFA, MASA } from './koreografi.js';
+import { hamleVitrini, SAYFA, MASA } from './koreografi.js';
 import { karakterSpriteBas, pastelSekilBoya, mumsuCizgiCiz, elCokgenNoktalari, RENKLER, tohumluUretec } from './pastel.js';
 
 const AZ_HAREKET = () =>
@@ -38,7 +38,10 @@ export function gozYerleriAl(isk) {
  * aktif yüzü belirler; huy yalnız durgun (bekle, dogus, bakisma, toparlan) hâli belirler.
  */
 export function yuzCiz(ctx, isk, poz, huy = 'boyasiz') {
-  const { sol, sag } = gozYerleriAl(isk);
+  const yer = gozYerleriAl(isk);
+  const olcek = Math.min(1, yer.sol.rx / 6.2);
+  const gozBiriminde = ({ x, y, rx, ry }) => ({ x: x / olcek, y: y / olcek, rx: rx / olcek, ry: ry / olcek });
+  const sol = gozBiriminde(yer.sol), sag = gozBiriminde(yer.sag);
   const goz = poz?.goz ?? { ac: [1, 1], bakX: 0, bakY: 0, tip: 'acik' };
   const ac = Array.isArray(goz.ac) ? goz.ac : [1, 1];
   const tip = goz.tip ?? 'acik';
@@ -49,6 +52,14 @@ export function yuzCiz(ctx, isk, poz, huy = 'boyasiz') {
   const bakY = goz.bakY ?? 0;
 
   ctx.save();
+  if (isk?.yuzSiniri?.length) {
+    ctx.beginPath();
+    ctx.moveTo(...isk.yuzSiniri[0]);
+    for (const nokta of isk.yuzSiniri.slice(1)) ctx.lineTo(...nokta);
+    ctx.closePath();
+    ctx.clip();
+  }
+  ctx.scale(olcek, olcek);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -76,8 +87,8 @@ export function yuzCiz(ctx, isk, poz, huy = 'boyasiz') {
     { g: sag, a: ac[1] ?? 1 },
   ];
   for (const { g, a } of gozler) {
-    const rx = Math.max(3.6, Math.min(9.5, g.rx));
-    const ry = Math.max(4.2, Math.min(11.5, g.ry));
+    const rx = g.rx;
+    const ry = g.ry;
     if (tip === 'carpi' || hal === 'yatik') {
       ctx.strokeStyle = '#1e1b18';
       ctx.lineWidth = 2.4;
@@ -111,7 +122,7 @@ export function yuzCiz(ctx, isk, poz, huy = 'boyasiz') {
     }
 
     const saskinMi = tip === 'saskin' || hal === 'dusuyor' || hal === 'devril' || hal === 'denge';
-    const acikRy = Math.max(1.8, ry * Math.min(1.2, a) * (saskinMi ? 1.18 : 1));
+    const acikRy = Math.max(1.8, ry * Math.min(1, a) * (saskinMi && !isk?.yuzSiniri ? 1.12 : 1));
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#1e1b18';
     ctx.lineWidth = 2;
@@ -350,6 +361,39 @@ function bacaklariCiz(ctx, poz) {
   ctx.restore();
 }
 
+export function kolCiz(ctx, kol, yaricap, oran = 1, arka = false) {
+  if (!kol || oran <= .02) return;
+  const { omuz, dirsek, el } = kol;
+  const u = Math.min(1, oran * 2), v = Math.max(0, (oran - .5) * 2);
+  const dx = omuz.x + (dirsek.x - omuz.x) * u, dy = omuz.y + (dirsek.y - omuz.y) * u;
+  const x = dx + (el.x - dirsek.x) * v, y = dy + (el.y - dirsek.y) * v;
+  ctx.save();
+  ctx.strokeStyle = '#25201c';
+  ctx.lineWidth = arka ? 2.8 : 3.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(omuz.x, omuz.y);
+  ctx.lineTo(dx, dy);
+  ctx.lineTo(x, y);
+  ctx.stroke();
+  if (v > .02) {
+    const r = yaricap * v;
+    ctx.fillStyle = arka ? '#c87357' : '#e69260';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(67, 34, 22, .5)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(x - r * .12, y + r * .15, r * .58, -.73, .77);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function karakterCiz(ctx, sprite, isk, poz, huy = 'boyasiz') {
   if (!sprite || !poz) return;
 
@@ -366,6 +410,7 @@ export function karakterCiz(ctx, sprite, isk, poz, huy = 'boyasiz') {
   }
 
   bacaklariCiz(ctx, poz);
+  kolCiz(ctx, poz.kol?.[0], isk.elBoy, poz.kolOran, true);
 
   ctx.save();
   ctx.translate(poz.x, poz.y);
@@ -375,6 +420,7 @@ export function karakterCiz(ctx, sprite, isk, poz, huy = 'boyasiz') {
   karakterSpriteBas(ctx, sprite, poz.topla ?? 1);
   yuzCiz(ctx, isk, poz, huy);
   ctx.restore();
+  kolCiz(ctx, poz.kol?.[1], isk.elBoy, poz.kolOran);
 }
 
 // ==================== TEK SEFERLİK PASTEL SAHNE DOKUSU ====================
@@ -860,81 +906,10 @@ export function hamlePozuCiz(tuval, karakter, hamle) {
   ctx.clearRect(0, 0, w, h);
 
   const isk = karakter.isk;
-  const k0 = isk.kalcalar?.[0] ?? { x: -12, y: 24 };
-  const k1 = isk.kalcalar?.[1] ?? { x: 12, y: 24 };
-  const bacakBoy = isk.bacakBoy ?? 24;
-  const zeminY = h * 0.83;
-  const olcek = Math.min(w / 145, h / 120);
-
-  ctx.translate(w * 0.5, zeminY);
+  const olcek = Math.min(w / 142, h / 134);
+  ctx.translate(w * .46, h * .88);
   ctx.scale(olcek, olcek);
-
-  // El çizimi minik zemin çizgisi
-  ctx.strokeStyle = 'rgba(30, 27, 24, 0.35)';
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-48, 2);
-  ctx.quadraticCurveTo(0, 4, 48, 1);
-  ctx.stroke();
-
-  let poz;
-  if (hamle === 'atil') {
-    // Öne eğilmiş, koşan / kafa atan hareketli poz + hız çizgileri!
-    const y = -(isk.boy * 0.5 + bacakBoy * 0.52);
-    poz = {
-      x: 8, y, aci: 0.24, sx: 1.06, sy: 0.95, yon: 1, topla: 1, bacakOran: 1, hal: 'atil',
-      goz: { ac: [1, 1], bakX: 1, bakY: 0, tip: 'acik' },
-      bacak: [
-        { kalca: { x: 8 + k0.x - 4, y: y + k0.y }, diz: { x: -16, y: y + k0.y + 12 }, bilek: { x: -28, y: -4 }, uc: { x: -20, y: -4 } },
-        { kalca: { x: 8 + k1.x, y: y + k1.y }, diz: { x: 24, y: y + k1.y + 10 }, bilek: { x: 18, y: 0 }, uc: { x: 26, y: 0 } },
-      ],
-    };
-    // Arkasında hız çizgileri
-    ctx.strokeStyle = '#e24640';
-    ctx.lineWidth = 2.8;
-    for (const [lx, ly, len] of [[-54, y - 16, 20], [-60, y, 26], [-52, y + 16, 18]]) {
-      ctx.beginPath();
-      ctx.moveTo(lx, ly);
-      ctx.lineTo(lx + len, ly);
-      ctx.stroke();
-    }
-  } else if (hamle === 'celme') {
-    // Çömelip ön ayağını öne uzatmış çelme pozu + süpürme yayı!
-    const y = -(isk.boy * 0.5 + bacakBoy * 0.34);
-    poz = {
-      x: -6, y, aci: -0.18, sx: 1.05, sy: 0.92, yon: 1, topla: 1, bacakOran: 1, hal: 'celme',
-      goz: { ac: [1, 1], bakX: 1, bakY: 0.2, tip: 'acik' },
-      bacak: [
-        { kalca: { x: -6 + k0.x, y: y + k0.y }, diz: { x: -22, y: y + k0.y + 8 }, bilek: { x: -16, y: 0 }, uc: { x: -8, y: 0 } },
-        { kalca: { x: -6 + k1.x, y: y + k1.y }, diz: { x: 18, y: -6 }, bilek: { x: 42, y: -12 }, uc: { x: 50, y: -16 } },
-      ],
-    };
-    ctx.strokeStyle = '#41a659';
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.arc(16, -2, 34, -0.45, 0.12);
-    ctx.stroke();
-  } else {
-    // Dur: ayaklarını iki yana sağlam açmış, dişini sıkmış, dayanıklı poz!
-    const y = -(isk.boy * 0.5 + bacakBoy * 0.48);
-    poz = {
-      x: 0, y, aci: -0.06, sx: 1.09, sy: 0.92, yon: 1, topla: 1, bacakOran: 1, hal: 'dur',
-      goz: { ac: [1, 1], bakX: 0.9, bakY: 0, tip: 'acik' },
-      bacak: [
-        { kalca: { x: k0.x, y: y + k0.y }, diz: { x: k0.x - 10, y: y + k0.y + 12 }, bilek: { x: k0.x - 14, y: 0 }, uc: { x: k0.x - 6, y: 0 } },
-        { kalca: { x: k1.x, y: y + k1.y }, diz: { x: k1.x + 10, y: y + k1.y + 12 }, bilek: { x: k1.x + 14, y: 0 }, uc: { x: k1.x + 22, y: 0 } },
-      ],
-    };
-    // Önünde sağlam duruş kavis çizgileri
-    ctx.strokeStyle = '#3882d4';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(38, y, 22, -0.75, 0.75);
-    ctx.stroke();
-  }
-
-  karakterCiz(ctx, karakter.sprite, isk, poz, karakter.huy);
+  karakterCiz(ctx, karakter.sprite, isk, hamleVitrini(isk, hamle), karakter.huy);
   ctx.restore();
 }
 
@@ -970,7 +945,7 @@ export function sahneKur(tuval) {
   function olayEkle(olay) {
     if (!olay) return;
     const tur = olay.tur;
-    if (!['carpma', 'celme', 'blok', 'dusus', 'sayfa'].includes(tur)) return;
+    if (!['carpma', 'celme', 'blok', 'darbe', 'bakisma', 'dusus', 'sayfa'].includes(tur)) return;
 
     const r = tohumluUretec(++efektTohum * 997 + Math.round((olay.t || 0) * 100));
     const ox = olay.x ?? 0;
@@ -993,25 +968,30 @@ export function sahneKur(tuval) {
       });
     }
 
+    const kucuk = tur === 'darbe' || tur === 'bakisma';
+    if (olay.izBas && Math.hypot(ox - olay.izBas.x, oy - olay.izBas.y) > 3) {
+      parcaciklar.push({ tip: 'iz', x: ox, y: oy, bas: olay.izBas, renk: tur === 'celme' ? '#578e68' : '#b8684e',
+        vx: 0, vy: 0, yas: 0, omur: .21, boy: kucuk ? 1.5 : 2.8 });
+    }
     const renkAdlari = Object.keys(RENKLER);
-    const adet = tur === 'dusus' ? 14 : tur === 'carpma' ? 12 : 8;
+    const adet = kucuk ? 2 : tur === 'dusus' ? 14 : tur === 'carpma' ? 10 : 7;
     for (let i = 0; i < adet; i++) {
       const a = (i / adet) * Math.PI * 2 + (r() - 0.5) * 0.5;
       const hiz = (35 + r() * 85) * guc;
       parcaciklar.push({
-        tip: i % 3 === 0 ? 'yildiz' : 'toz',
+        tip: kucuk || i % 3 === 0 ? 'yildiz' : 'toz',
         x: ox + (r() - 0.5) * 12,
-        y: oy + (r() - 0.5) * 12,
+        y: kucuk || i % 3 === 0 ? oy : (tur === 'dusus' ? MASA : 0) - r() * 4,
         vx: Math.cos(a) * hiz,
         vy: Math.sin(a) * hiz - 28,
-        boy: (i % 3 === 0 ? 5.5 : 4.5) + r() * 4.5,
+        boy: kucuk ? 3 + r() * 1.5 : (i % 3 === 0 ? 5.5 : 4.5) + r() * 4.5,
         renk: i % 3 === 0 ? '#f4c030' : RENKLER[renkAdlari[Math.floor(r() * renkAdlari.length)]].hex,
         yas: 0,
         omur: 0.45 + r() * 0.35,
       });
     }
 
-    if (!AZ_HAREKET()) {
+    if (!kucuk && !AZ_HAREKET()) {
       const siddet = tur === 'dusus' ? 7 : tur === 'carpma' ? 5.5 : tur === 'blok' ? 3.5 : 2.5;
       sarsinti = Math.max(sarsinti, siddet * guc);
     }
@@ -1027,6 +1007,7 @@ export function sahneKur(tuval) {
         parcaciklar.splice(i, 1);
         continue;
       }
+      if (p.tip === 'iz') continue;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.vy += 170 * dt;
@@ -1047,7 +1028,17 @@ export function sahneKur(tuval) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, k);
       ctx.translate(p.x, p.y);
-      if (p.tip === 'yildiz') {
+      if (p.tip === 'iz') {
+        ctx.strokeStyle = p.renk;
+        const dx = p.bas.x - p.x, dy = p.bas.y - p.y;
+        for (const d of [-4, 0, 4]) {
+          ctx.lineWidth = p.boy;
+          ctx.beginPath();
+          ctx.moveTo(dx, dy + d);
+          ctx.quadraticCurveTo(dx * .37, dy * .5 + d * 1.5, -dx * .07, d);
+          ctx.stroke();
+        }
+      } else if (p.tip === 'yildiz') {
         ctx.fillStyle = p.renk;
         ctx.strokeStyle = '#1e1b18';
         ctx.lineWidth = 1.4;

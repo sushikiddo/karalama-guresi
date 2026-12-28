@@ -7,7 +7,7 @@ import { boyaDene, dolgu } from '../oyun/js/boya.js';
 import { adTak } from '../oyun/js/ad.js';
 import { botHamle, HAMLELER, raunt, yener } from '../oyun/js/dovus.js';
 import { iskelet, solveTwoBoneIK } from '../oyun/js/iskelet.js';
-import { DOGUS_SURE, dogus, MASA, raundKur, SAYFA } from '../oyun/js/koreografi.js';
+import { ADIM_SURE, DOGUS_SURE, dogus, MASA, raundKur, SAYFA } from '../oyun/js/koreografi.js';
 
 const resim = (...cizgiler) => ({ cizgiler, boyalar: [] });
 const halka = (w, h = w) => Array.from({ length: 65 }, (_, i) => {
@@ -215,25 +215,37 @@ test('uç çizimlerin tüm hamle çiftleri 60 Hz’de sürekli, dengeli ve tekra
         const ara = [0.4, 6.17, 2.13, 8.9].map(oyun.an);
         for (const k of [2, 0, 3, 1]) assert.deepEqual(oyun.an([0.4, 6.17, 2.13, 8.9][k]), ara[k]);
         assert.equal(oyun.olaylar.filter((o) => o.tur === 'kart').length, mantik.adimlar.length);
+        const darbeler = oyun.olaylar.filter(({ uzuv }) => uzuv);
         let once = oyun.an(0);
         let hizlar = { a: [0, 0], b: [0, 0] };
         for (let k = 1; k <= Math.ceil(oyun.sure * 60); k++) {
           const t = k / 60;
           const simdi = oyun.an(t);
           sonlu(simdi);
-          const yatay = (p, isk) => Math.max(...isk.disHat.map(([x, y]) =>
-            Math.abs(Math.cos(p.aci) * x * p.sx - Math.sin(p.aci) * y * p.sy))) +
-              isk.kalinlik / 2 * Math.hypot(Math.cos(p.aci) * p.sx, Math.sin(p.aci) * p.sy);
-          const temas = t % 3 >= 1.18 && t % 3 <= 1.8;
-          if (!temas && t < mantik.adimlar.length * 3) {
-            assert.ok(simdi.b.x - simdi.a.x >= yatay(simdi.a, iskA) + yatay(simdi.b, iskB) - 4,
-              etiket + ' gövdeler t=' + t);
+          const temas = darbeler.some((o) => t >= o.t - .12 && t <= o.t + o.don + .16);
+          if (!temas && t < mantik.adimlar.length * ADIM_SURE) {
+            const aralik = (p, isk, aci) => {
+              const c = Math.cos(p.aci - aci), s = Math.sin(p.aci - aci);
+              const merkez = p.x * Math.cos(aci) + p.y * Math.sin(aci);
+              const uclar = isk.disHat.map(([x, y]) => merkez + c * x * p.sx * p.yon - s * y * p.sy);
+              const pay = isk.kalinlik / 2 * Math.hypot(c * p.sx, s * p.sy);
+              return [Math.min(...uclar) - pay, Math.max(...uclar) + pay];
+            };
+            const farkli = [0, Math.PI / 2, simdi.a.aci, simdi.a.aci + Math.PI / 2,
+              simdi.b.aci, simdi.b.aci + Math.PI / 2].some((aci) => {
+              const [a0, a1] = aralik(simdi.a, iskA, aci), [b0, b1] = aralik(simdi.b, iskB, aci);
+              return Math.min(a1, b1) - Math.max(a0, b0) <= 4;
+            });
+            assert.ok(farkli, etiket + ' gövdeler t=' + t);
           }
           for (const kim of ['a', 'b']) {
             const p = simdi[kim], o = once[kim];
             const mesaj = etiket + ' ' + kim + ' t=' + t;
             assert.ok(fark(p, o) <= 14, mesaj + ' gövde');
             assert.ok(Math.abs(p.aci - o.aci) <= 0.5, mesaj + ' açı');
+            for (const [a, kol] of p.kol.entries()) {
+              assert.ok(fark(kol.el, o.kol[a].el) < 53, mesaj + ' yumruk');
+            }
             const hiz = Math.abs(p.x - o.x) < 0.025 ? 0 : Math.sign(p.x - o.x);
             const [ilki, ikincisi] = hizlar[kim];
             assert.ok(!(hiz && ilki === hiz && ikincisi === -hiz), mesaj + ' yatay titreme');
@@ -246,8 +258,8 @@ test('uç çizimlerin tüm hamle çiftleri 60 Hz’de sürekli, dengeli ve tekra
                 assert.ok(Math.abs(nokta.y - simdi.kamera.y) <= simdi.kamera.en / 2);
               }
               const g = o.bacak[ayak].bilek;
-              if (t < mantik.adimlar.length * 3 && Math.abs(g.y) < 0.005 && Math.abs(b.bilek.y) < 0.005) {
-                assert.ok(Math.abs(g.x - b.bilek.x) < 0.5, mesaj + ' pati kayması');
+              if (t < mantik.adimlar.length * ADIM_SURE && Math.abs(g.y) < 0.005 && Math.abs(b.bilek.y) < 0.005) {
+                assert.ok(Math.abs(g.x - b.bilek.x) < 0.5, mesaj + ' pati kayması ' + JSON.stringify({ ayak, g, b, x0:o.x, x1:p.x, hal:p.hal }));
               }
             }
           }
@@ -262,7 +274,7 @@ test('uç çizimlerin tüm hamle çiftleri 60 Hz’de sürekli, dengeli ve tekra
           assert.equal(maglup.hal, 'yatik');
         }
         for (const [n, a] of mantik.adimlar.entries()) {
-          const { a: sol, b: sag } = oyun.an((n + 1) * 3 - 0.001);
+          const { a: sol, b: sag } = oyun.an((n + 1) * ADIM_SURE - 0.001);
           assert.ok(sol.x < sag.x);
           if (a.konum > 0) assert.ok(sag.x > oyun.an(0).b.x);
           if (a.konum < 0) assert.ok(sol.x < oyun.an(0).a.x);
@@ -314,40 +326,85 @@ test('dağınık kaybedenin yüzü ve kalçaları toplu gövdeyle birlikte düş
       const { x, y } = isk.kalcalar[i];
       assert.ok(isk.cizgiler.some((s) => kapsiyor({ x, y }, s) ||
         s.some(([u, v]) => Math.hypot(u - x, v - y) <= isk.kalinlik)));
-      assert.ok(Math.abs(kalca.x - (p.x + Math.cos(p.aci) * x * p.sx - Math.sin(p.aci) * y * p.sy)) < 1e-9);
-      assert.ok(Math.abs(kalca.y - (p.y + Math.sin(p.aci) * x * p.sx + Math.cos(p.aci) * y * p.sy)) < 1e-9);
+      assert.ok(Math.abs(kalca.x - (p.x + Math.cos(p.aci) * x * p.sx * p.yon - Math.sin(p.aci) * y * p.sy)) < 1e-9);
+      assert.ok(Math.abs(kalca.y - (p.y + Math.sin(p.aci) * x * p.sx * p.yon + Math.cos(p.aci) * y * p.sy)) < 1e-9);
     }
   }
 });
 
-test('koşu, çelme ve siper ayrışır, temas yüz milisaniye donar', () => {
-  const ince = iskelet(sekiller[0]), yuvarlak = iskelet(sekiller[2]);
-  const kur = (sol, sag) => raundKur(raunt(ince.guc, yuvarlak.guc, tekrar(sol), tekrar(sag)), ince, yuvarlak);
-  const blok = kur('atil', 'dur');
-  const ilk = blok.an(0);
-  const olay = blok.olaylar.find(({ tur }) => tur === 'blok');
-  assert.ok(blok.an(0.7).a.x < ilk.a.x - 4);
-  assert.ok(blok.an(olay.t).a.x > ilk.a.x + 45);
-  assert.ok(blok.an(olay.t).a.sx < 0.7);
-  assert.ok(blok.an(olay.t).b.sy < 0.8);
-  assert.deepEqual(blok.an(olay.t), blok.an(olay.t + 0.09));
-  assert.notDeepEqual(blok.an(olay.t), blok.an(olay.t + 0.12));
+test('varyasyon, temas anı ve kol-ayak uçları gerçek hareketi izler', () => {
+  const iskeletler = sekiller.map(iskelet);
+  const hatalar = new Map();
+  for (const [i, a] of iskeletler.entries()) {
+    for (const [j, b] of iskeletler.entries()) {
+      for (const ha of HAMLELER) for (const hb of HAMLELER) {
+        const oyun = raundKur(raunt(a.guc, b.guc, tekrar(ha), tekrar(hb)), a, b);
+        const sahneler = oyun.olaylar.filter((o) => o.tur === 'kart').map((o) => o.sahne);
+        assert.equal(new Set(sahneler).size, sahneler.length);
+        for (const o of oyun.olaylar.filter((o) => o.uzuv)) {
+          const f = oyun.an(o.t);
+          const v = o.vuran === 0 ? f.a : f.b;
+          const isk = o.vuran === 0 ? a : b;
+          const el = v.kol[o.kol].el;
+          const uc = o.uzuv === 'ayak' ? v.bacak[1].uc : o.uzuv === 'omuz' ? v.kol[1].omuz :
+            { x: el.x + v.yon * isk.elBoy * .9, y: el.y };
+          const mesafe = fark(uc, o);
+          const tur = o.uzuv + (o.havada ? ' çapraz' : '') + ' ' + o.sahne;
+          if (mesafe > (hatalar.get(tur)?.mesafe ?? 0)) hatalar.set(tur, { mesafe, i, j, t: o.t });
+          if (o.hareket === 'tut' || o.hareket === 'bacakTut') {
+            const p = oyun.an(o.t + o.don + .15);
+            const vuran = o.vuran === 0 ? p.a : p.b;
+            const hedef = o.hedef === 0 ? p.a : p.b;
+            const [x, y] = o.yer;
+            const c = Math.cos(hedef.aci), s = Math.sin(hedef.aci);
+            const tutus = o.bacaga ? hedef.bacak[1].diz : {
+              x: hedef.x + c * x * hedef.sx * hedef.yon - s * y * hedef.sy,
+              y: hedef.y + s * x * hedef.sx * hedef.yon + c * y * hedef.sy,
+            };
+            const el = vuran.kol[o.kol].el;
+            assert.ok(fark({ x: el.x + vuran.yon * isk.elBoy * .9, y: el.y }, tutus) <= 4, JSON.stringify(o));
+          }
+          const don = oyun.an(o.t + o.don * .7);
+          assert.ok(fark(don.a, f.a) < 1e-8 && fark(don.b, f.b) < 1e-8, JSON.stringify(o));
+        }
+      }
+    }
+  }
+  const sorunlar = [...hatalar].filter(([, { mesafe }]) => mesafe > 4);
+  assert.equal(sorunlar.length, 0, JSON.stringify(sorunlar));
+});
 
-  const kafa = kur('atil', 'atil');
-  const carpma = kafa.olaylar.find(({ tur }) => tur === 'carpma');
-  assert.ok(kafa.an(carpma.t).a.x > kafa.an(0).a.x + 30);
-  assert.ok(kafa.an(carpma.t).b.x < kafa.an(0).b.x - 30);
-  assert.ok(kafa.an(carpma.t).b.sx < 0.8);
-  const celme = kur('celme', 'celme');
-  const degme = celme.olaylar.find(({ tur }) => tur === 'celme');
-  const p = celme.an(degme.t);
-  assert.ok(p.a.bacak[1].uc.x - p.a.bacak[1].kalca.x > 14);
-  assert.ok(p.b.bacak[0].kalca.x - p.b.bacak[0].uc.x > 14);
-  assert.ok(celme.an(degme.t + 0.39).a.bacak.every(({ uc }) => uc.y < -3));
-  assert.ok(celme.an(degme.t + 0.39).b.bacak.every(({ uc }) => uc.y < -3));
-  assert.ok(ilk.a.bacak.every(({ kalca }) => kalca.y < -15));
+test('küçük ayrı kafa, çöp adam, armut, çizgi ve nokta orantılı yüz alır', () => {
+  const tasi = (s, x, y) => s.map(([u, v]) => [u + x, v + y]);
+  const kucuk = iskelet(resim(tasi(halka(52, 64), 0, 19), tasi(halka(12), 0, -56)));
+  const cop = iskelet(resim(tasi(halka(17), 0, -44), [[0, -27], [0, 44], [-18, 81]],
+    [[0, 44], [21, 78]], [[-23, -7], [0, -13], [23, -7]]));
+  const armut = iskelet(resim([[0, -60], [11, -56], [15, -41], [11, -24], [35, 15],
+    [39, 38], [22, 60], [-18, 60], [-38, 42], [-34, 15], [-12, -24], [-16, -41], [-11, -56], [0, -60]]));
+  for (const isk of [kucuk, cop, armut, ...sekiller.map(iskelet)]) {
+    const [sol, sag] = isk.gozler;
+    assert.ok(sol.rx >= 1 && sol.rx <= 9.5);
+    const oran = (sag.x - sol.x + sol.rx + sag.rx) / isk.yuzEn;
+    if (isk.yuzSiniri && isk.yuzEn < 62) assert.ok(oran >= .53 && oran <= .70, String(oran));
+  }
+  assert.ok(kucuk.gozler[0].rx < 4 && kucuk.gozler[0].y < -30);
+  assert.ok(cop.gozler[0].rx < 5);
+  assert.ok(iskelet(sekiller[2]).gozler[0].rx > 8);
+});
 
-  const yatik = blok.an(blok.sure).a;
-  assert.ok(Math.abs(Math.cos(yatik.aci) + 1) < 0.01);
-  assert.ok(yatik.bacak.every(({ uc, kalca }) => uc.y < kalca.y));
+test('taraflar değişince sahne seçimi ve animasyon yatayda aynalanır', () => {
+  const a = iskelet(sekiller[2]), b = iskelet(sekiller[4]);
+  for (const ha of HAMLELER) for (const hb of HAMLELER) {
+    const sol = raundKur(raunt(a.guc, b.guc, tekrar(ha), tekrar(hb)), a, b);
+    const sag = raundKur(raunt(b.guc, a.guc, tekrar(hb), tekrar(ha)), b, a);
+    assert.deepEqual(sol.olaylar.map((o) => o.sahne), sag.olaylar.map((o) => o.sahne));
+    for (const t of [.2, .94, 1.62, 2.24, 6.31, 9.55, 11.99, sol.sure]) {
+      const p = sol.an(t).a, q = sag.an(t).b;
+      assert.ok(Math.abs(p.x + q.x) < 1e-8 && Math.abs(p.y - q.y) < 1e-8, [ha, hb, t].join(' '));
+      assert.ok(Math.abs(p.aci + q.aci) < 1e-8);
+      for (const [i, kol] of p.kol.entries()) {
+        assert.ok(Math.abs(kol.el.x + q.kol[i].el.x) < 1e-8 && Math.abs(kol.el.y - q.kol[i].el.y) < 1e-8);
+      }
+    }
+  }
 });

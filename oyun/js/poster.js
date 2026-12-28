@@ -1,5 +1,6 @@
 import { karakterSpriteBas, pastelSekilBoya, mumsuCizgiCiz, elCokgenNoktalari } from './pastel.js';
-import { yuzCiz } from './sahne.js';
+import { kolCiz, yuzCiz } from './sahne.js';
+import { hamleVitrini } from './koreografi.js';
 
 function cizgiliKagitArkaPlan(ctx, en, boy) {
   ctx.fillStyle = '#ffffff';
@@ -102,6 +103,16 @@ function posterKarakterCiz(ctx, sprite, isk, huy, { x, y, olcek, aci, hal, gozTi
   ctx.rotate(aci);
   ctx.scale(olcek, olcek);
 
+  const kollar = hamleVitrini(isk, hal === 'yatik' ? 'yatik' : 'sevinc');
+  const posterKolu = (i) => {
+    ctx.save();
+    ctx.translate(-kollar.x, -kollar.y);
+    ctx.rotate(-kollar.aci);
+    kolCiz(ctx, kollar.kol[i], isk.elBoy, 1, i === 0);
+    ctx.restore();
+  };
+  posterKolu(0);
+
   // Bacaklar (iskeletin gerçek kalçalarından çıkar)
   ctx.strokeStyle = '#1e1b18';
   ctx.fillStyle = '#1e1b18';
@@ -138,6 +149,7 @@ function posterKarakterCiz(ctx, sprite, isk, huy, { x, y, olcek, aci, hal, gozTi
     },
     huy,
   );
+  posterKolu(1);
   ctx.restore();
 }
 
