@@ -1,0 +1,73 @@
+# Karalama güreşi
+
+Linkle açılan, kurulumsuz tarayıcı oyunu. Bir karalama çizersin, ayaklanır, defterin üstünde rakibiyle kapışır; defterden masaya düşen raundu kaybeder, iki raunt alan kazanır. Telefon ve iPad (parmak ve Apple Pencil) için. Ölçü: komik mi, çizmek rahat mı.
+
+## Kurallar (kullanıcıyla kararlaştırıldı)
+- Dövüş gizli hamleyle: her raunt üç hamle sırayla, gizlice seçilir. Atıl, Çelme'yi; Çelme, Dur'u; Dur, Atıl'ı yener. Canlı düğme yok.
+- Raundu kaybeden (maç bitmediyse) çizimine bir çizgi ekler.
+- Çizimin kaba şekli sonucu etkiler, güzelliği etkilemez: geniş gövde ağır ve yavaş; uzun boy uzağa yetişir ama kolay devrilir; sivri uç sert iter; yuvarlak devrilince kalkar.
+- Mürekkep sınırlı, ekrana göre değil karaktere göre ölçülür. Çizimde süre sınırı yok.
+- Çizim: bütün ekran, kalın yumuşatılmış çizgi, geri al.
+- Altı pastel boya (kırmızı, sarı, mavi, yeşil, pembe, siyah): kapalı yere dokununca dolar, küçük boşluktan taşmaz. Mürekkep yemez, güç vermez; yalnız huyu ve takılan adı etkiler ("Kızgın Patates").
+- "Bana bir tane ver": Terlik Nene, Demli (çay bardağı), Kıvırcık Patlıcan, Tek Çorap, Simit Rıza. Üstüne çizilir, boyanır; güçleri aynı şekil kuralından gelir. Tek başına oynarken rakip olurlar.
+- İki kişi aynı cihazda sırayla oynar; biri çizerken ve seçerken diğeri görmez (perde ekranı).
+- Maç sonunda kaydedilebilen poster.
+- Bu aşamada yok: uzaktan oynama, sunucu, puan tablosu, koleksiyon, boya bulaşması, ses.
+- 2. aşama: linkle iki telefondan oynama. Bu yüzden aynı girdi her cihazda aynı sonucu verir.
+
+## Görünüm
+Çocuk defterinden kaçmış pastel boya çizimleri: beyaz kâğıt, mavi defter çizgileri, taneli pastel boya dolgusu, elle çizilmiş eğri kenarlar. Mor, neon, parlama, gradyan, cam, yuvarlak kart ızgarası, emoji ve slogan yok. Yazı: Shantell Sans (`oyun/yazi`). Metinler kısa, sade, sevimli Türkçe. Kişisel ad ve bilgi repoya girmez.
+
+## Mimari
+Derleme ve bağımlılık yok; düz ES modülleri. Yayınlanan klasör yalnız `oyun/`.
+Çekirdek (DOM'suz, saf, testli):
+- `sekil.js` ölçü ve şekil güçleri · `murekkep.js` mürekkep · `boya.js` dolgu · `dovus.js` kurallar · `ad.js` ad ve huy · `iskelet.js` göz/kalça yerleri, IK (defter sitesinin `scribble.js` dosyasından uyarlandı) · `koreografi.js` zamandan poza
+Arayüz:
+- `kadro.js` hazır karakterler · `cizim.js` çizim ekranı · `pastel.js` pastel boya dokusu · `sahne.js` pozu çizer · `poster.js` · `ana.js` ekran akışı
+
+### Değişmezler
+- **Belirlilik:** `sekil`, `murekkep`, `dovus`, `ad` içinde yalnız + − × ÷, `Math.sqrt`, `Math.floor/round/min/max/abs` ve tamsayı tohumlu üreteç. `Math.random`, `Date`, `Math.sin/hypot/pow` yok (motorlar arasında son basamak oynar). Güçler 0-100 tam sayı, dövüş tam sayıyla hesaplanır. Oyuncu a ile b yer değişince sonuç aynalanır.
+- **Poz = f(zaman):** koreografi durum tutmaz; `an(t)` aynı t için aynı pozu verir ve t'de süreklidir (ışınlanma yok). Görsel, sonucu asla değiştirmez.
+- Hazır karaktere ya da belirli çizime özel güç yazılmaz.
+
+### Veri
+```
+Resim = { cizgiler: [ [ [x,y], ... ], ... ], boyalar: [ {x, y, renk, n} ] }
+```
+Sayfa birimi: çizim ekranının kısa kenarı 250 birim, koordinatlar 0,1'e yuvarlanır ve bir daha yeniden yazılmaz. `n`: boya döküldüğünde var olan çizgi sayısı (dolgu yalnız ilk n çizgiyi duvar sayar). `renk`: kirmizi, sari, mavi, yesil, pembe, siyah. Kalem kalınlığı `KALEM = 6` birim.
+Karakter boyu `S = max(genişlik, yükseklik, 100)`; dünyada karakter 100/S ile ölçeklenir.
+
+### Arayüzler
+```
+sekil.js      KALEM, olcu(resim) -> {minX,minY,maxX,maxY,cx,cy,S}
+              ozellikler(resim) -> {agirlik,boy,sivri,yuvarlak,hiz}  (0-100 tam sayı)
+murekkep.js   HAK = 11, EK_HAK = 2 ; kullanilan(resim) -> toplam çizgi boyu / S
+              ekle(cizgi, nokta, resim, {ekBoy}={}) -> bool   (hak biterse eklemez, false)
+              ekBoy verilirse (ek çizgi turu) sınır yalnız bu çizgi için EK_HAK*ekBoy birim
+boya.js       dolgu(resim, i) -> {x0,y0,hucre,en,boy,maske:Uint8Array} | null
+              boyaDene(resim, x, y, renk) -> yeni boya kaydı | null (açık yer)
+dovus.js      HAMLELER=['atil','celme','dur'], yener(a,b) -> 1|0|-1
+              raunt(gucA, gucB, hamA, hamB) -> {adimlar, kazanan:'a'|'b'|null, bitis:'dustu'|'sayfa'|'berabere'}
+              adim = {a,b,kazanan:'a'|'b'|null, itis, konum, sebep}   konum: + ise b kenara yakın
+              botHamle(tohum, egilim) -> 3 hamle
+ad.js         adTak(resim) -> {ad, huy}   huy: baskın boyadan (kizgin, neseli, dertli, kiskanc, asik, gizemli, boyasiz)
+iskelet.js    iskelet(resim) -> karakter birimiyle (100/S, merkez 0,0) gövde ve bağlantı yerleri + parçaları birleştiren kaydırmalar
+koreografi.js SAYFA=150 (yarı en), MASA=70
+              dogus(isk, x, yon, t) , DOGUS_SURE ; bekle(isk, x, yon, t, huy)
+              raundKur(raunt, iskA, iskB) -> {sure, an(t) -> {a:Poz, b:Poz, kamera, yaprak}, olaylar:[...]}
+```
+Dünya: x sağa, y aşağı; defter üstü y=0, masa y=MASA, defter x∈[-SAYFA,SAYFA]. a solda, b sağda.
+```
+Poz = { x, y, aci, sx, sy,                      gövde merkezi, dönüş (radyan), ezilme
+        yon: 1|-1, goz: {ac:[0..1,0..1], bakX, bakY, tip:'acik'|'kapali'|'carpi'|'saskin'},
+        bacak: [{kalca,diz,bilek,uc},{...}], bacakOran: 0..1, topla: 0..1, hal }
+kamera = { x, y, en }        en: ekrana sığacak dünya genişliği
+yaprak = null | {u: 0..1, yon}   son: kimse düşmediyse çevrilen sayfa geride kalanı süpürür
+olay   = { t, tur: 'kart'|'carpma'|'celme'|'blok'|'dusus'|'sayfa'|'bakisma', kim, x, y, guc, adim }
+```
+
+## Çalıştırma
+- Aynı Wi-Fi'da: `python3 -m http.server 8777 -d oyun`
+- Test (Windows PC'de): `python3 ~/.agents/skills/testler-windowsta/windowsta.py -- 'npm test'`
+- Baştan sona tur ve ekran görüntüsü: `araclar/tur.mjs` (başsız Chrome, `ekran/` klasörüne yazar)
+- GitHub'a gönderme ve yayın: önce kullanıcıya sor.
