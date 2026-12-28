@@ -96,7 +96,7 @@ function sersemYildizlarCiz(ctx, x, y) {
   ctx.restore();
 }
 
-function posterKarakterCiz(ctx, sprite, isk, huy, { x, y, olcek, aci, hal, gozTip, bakX = 0 }) {
+function posterKarakterCiz(ctx, sprite, isk, huy, { x, y, olcek, aci, hal, gozTip, bakX = 0, taraf }) {
   if (!sprite) return;
   ctx.save();
   ctx.translate(x, y);
@@ -108,7 +108,7 @@ function posterKarakterCiz(ctx, sprite, isk, huy, { x, y, olcek, aci, hal, gozTi
     ctx.save();
     ctx.translate(-kollar.x, -kollar.y);
     ctx.rotate(-kollar.aci);
-    kolCiz(ctx, kollar.kol[i], isk.elBoy, 1, i === 0);
+    kolCiz(ctx, kollar.kol[i], isk.elBoy, 1, i === 0, taraf === 'a' ? 1 : -1);
     ctx.restore();
   };
   posterKolu(0);
@@ -236,6 +236,7 @@ export function posterUret({
     olcek: 3.45,
     aci: -0.05,
     hal: 'sevinc',
+    taraf: kazananTaraf,
     gozTip: 'acik',
     bakX: 0.2,
   });
@@ -287,6 +288,7 @@ export function posterUret({
     olcek: 2.55,
     aci: 1.24,
     hal: 'yatik',
+    taraf: kazananTaraf === 'a' ? 'b' : 'a',
     gozTip: 'carpi',
     bakX: 0,
   });

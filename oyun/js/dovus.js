@@ -32,7 +32,7 @@ function darbe(hamle, guclu, rakip) {
   // bir yenilginin birbirini götürdüğü raundu tek başına sahiplenemez.
   const [taban, alt, ust, etkiler] = temiz[hamle];
   let puan = taban * 100, enBuyuk = 129;
-  let sebep = { atil: 'Atılıp kafa attı', celme: 'Ayağını takıp devirdi', dur: 'Ayaklarını dikip geri sektirdi' }[hamle];
+  let sebep = { atil: 'Atılıp yapıştırdı', celme: 'Ayağını takıp devirdi', dur: 'Ayaklarını dikip geri sektirdi' }[hamle];
   for (const [saldiran, ozellik, katsayi, anlatim] of etkiler) {
     const sapma = (saldiran ? guclu : rakip)[ozellik] - 50;
     const etki = sapma * katsayi;

@@ -98,15 +98,30 @@ function gatherParts(cizgiler, kalinlik) {
   return kaymalar;
 }
 
-function seatEyes(yuzey, en, boy, kalinlik) {
-  const kucukKafa = yuzey.halkalar.map((s) => ({ s, ...olcu({ cizgiler: [s] }) }))
-    .filter((k) => k.minY < -boy * 0.23 && k.maxY - k.minY >= 5 && k.maxY < boy * 0.1)
+// Gözlerin oturacağı kapalı bölge: ortada duran küçük kafa, yoksa en büyük parça.
+// Topuz, kulak, boynuz, anten ve ponpon (yana kaymış, çift ya da minik halkalar) kafa sayılmaz.
+function kafaBul(yuzey, en, boy) {
+  const halkalar = yuzey.halkalar.map((s) => ({ s, ...olcu({ cizgiler: [s] }) }))
+    .map((k) => ({ ...k, w: k.maxX - k.minX, h: k.maxY - k.minY }))
+    .sort((a, b) => b.w * b.h - a.w * a.h);
+  const ana = halkalar[0] && halkalar[0].h >= boy * 0.35 && halkalar[0].w >= en * 0.3 ? halkalar[0] : null;
+  const govdeEn = ana?.w ?? en, govdeX = ana?.cx ?? 0;
+  const adaylar = halkalar.filter((k) => k !== ana && k.h >= 5 && k.minY < -boy * 0.23 && k.maxY < boy * 0.1);
+  const kafa = adaylar
+    .filter((k) => k.w >= govdeEn * 0.17 && Math.abs(k.cx - govdeX) < govdeEn * 0.22 &&
+      !adaylar.some((o) => o !== k && o.w > k.w * 0.6 && o.w < k.w * 1.6 &&
+        Math.abs(o.cy - k.cy) < k.h && Math.abs(o.cx - k.cx) > k.w * 0.7))
     .sort((a, b) => a.minY - b.minY)[0];
-  const sinir = kucukKafa?.s;
+  return kafa ?? ana;
+}
+
+function seatEyes(yuzey, en, boy, kalinlik) {
+  const kafa = kafaBul(yuzey, en, boy);
+  const sinir = kafa?.s;
   const dolu = sinir ? drawingSurface([sinir], kalinlik).dolu : yuzey.dolu;
-  const ust = kucukKafa?.minY ?? -boy / 2, alt = kucukKafa?.maxY ?? boy / 2;
-  const sol = kucukKafa?.minX ?? -en / 2, sag = kucukKafa?.maxX ?? en / 2;
-  const hedefY = ust + (alt - ust) * (sinir ? 0.45 : 0.28);
+  const ust = kafa?.minY ?? -boy / 2, alt = kafa?.maxY ?? boy / 2;
+  const sol = kafa?.minX ?? -en / 2, sag = kafa?.maxX ?? en / 2;
+  const hedefY = ust + (alt - ust) * (sinir && alt - ust < boy * 0.6 ? 0.45 : 0.28);
   const cift = (x, y, rx, ry, ayrim) => [-1, 1].map((yon) => ({ x: x + yon * ayrim, y, rx, ry }));
   let enAz = Infinity, sonuc;
   for (let y = ust + 0.75; y < alt - 0.5; y += 0.75) {
@@ -134,8 +149,7 @@ function seatEyes(yuzey, en, boy, kalinlik) {
           (0.65 - pay) * 5 + Math.max(0, rx * 0.72 - ry) * 3;
         if (deger < enAz) {
           enAz = deger;
-          sonuc = { gozler: cift(cx, y, rx, ry, ayrim), yuzEn: genislik,
-            yuzSiniri: sinir ?? (yuzey.halkalar.length === 1 ? yuzey.halkalar[0] : null) };
+          sonuc = { gozler: cift(cx, y, rx, ry, ayrim), yuzEn: genislik, yuzSiniri: sinir ?? null };
         }
         break;
       }
@@ -176,7 +190,7 @@ function analyzeScribble(cizgiler, kalinlik) {
     return { x: px + yon * kalinlik * 0.32, y: py };
   });
   const kolBoy = sinirla(30 + boy * 0.24 + en * 0.22, 32, 65);
-  return { en, boy, kalcalar, ...yuz, omuzlar, kolBoy, elBoy: sinirla(4.3 + Math.min(en, boy) * 0.034, 4.5, 7.4),
+  return { en, boy, kalcalar, ...yuz, omuzlar, kolBoy, elBoy: sinirla(6.5 + Math.min(en, boy) * 0.05, 6.8, 11),
     bacakBoy, ayakBoy: bacakBoy * 0.3, iz: yuzey.iz };
 }
 

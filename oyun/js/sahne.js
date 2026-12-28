@@ -361,7 +361,8 @@ function bacaklariCiz(ctx, poz) {
   ctx.restore();
 }
 
-export function kolCiz(ctx, kol, yaricap, oran = 1, arka = false) {
+// Eldiven rengi kimin vurduğunu belli eder: soldaki kırmızı, sağdaki mavi.
+export function kolCiz(ctx, kol, yaricap, oran = 1, arka = false, yon = 1) {
   if (!kol || oran <= .02) return;
   const { omuz, dirsek, el } = kol;
   const u = Math.min(1, oran * 2), v = Math.max(0, (oran - .5) * 2);
@@ -369,7 +370,7 @@ export function kolCiz(ctx, kol, yaricap, oran = 1, arka = false) {
   const x = dx + (el.x - dirsek.x) * v, y = dy + (el.y - dirsek.y) * v;
   ctx.save();
   ctx.strokeStyle = '#25201c';
-  ctx.lineWidth = arka ? 2.8 : 3.5;
+  ctx.lineWidth = arka ? 3.5 : 4;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.beginPath();
@@ -379,13 +380,13 @@ export function kolCiz(ctx, kol, yaricap, oran = 1, arka = false) {
   ctx.stroke();
   if (v > .02) {
     const r = yaricap * v;
-    ctx.fillStyle = arka ? '#c87357' : '#e69260';
-    ctx.lineWidth = 1.7;
+    ctx.fillStyle = yon < 0 ? (arka ? '#679fce' : '#86bdea') : (arka ? '#d96a64' : '#f08a82');
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(67, 34, 22, .5)';
+    ctx.strokeStyle = 'rgba(30, 27, 24, .45)';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.arc(x - r * .12, y + r * .15, r * .58, -.73, .77);
@@ -410,7 +411,8 @@ export function karakterCiz(ctx, sprite, isk, poz, huy = 'boyasiz') {
   }
 
   bacaklariCiz(ctx, poz);
-  kolCiz(ctx, poz.kol?.[0], isk.elBoy, poz.kolOran, true);
+  const burulu = poz.burgu > .5;
+  if (!burulu) kolCiz(ctx, poz.kol?.[0], isk.elBoy, poz.kolOran, true, poz.yon);
 
   ctx.save();
   ctx.translate(poz.x, poz.y);
@@ -420,7 +422,8 @@ export function karakterCiz(ctx, sprite, isk, poz, huy = 'boyasiz') {
   karakterSpriteBas(ctx, sprite, poz.topla ?? 1);
   yuzCiz(ctx, isk, poz, huy);
   ctx.restore();
-  kolCiz(ctx, poz.kol?.[1], isk.elBoy, poz.kolOran);
+  if (burulu) kolCiz(ctx, poz.kol?.[0], isk.elBoy, poz.kolOran, false, poz.yon);
+  kolCiz(ctx, poz.kol?.[1], isk.elBoy, poz.kolOran, false, poz.yon);
 }
 
 // ==================== TEK SEFERLİK PASTEL SAHNE DOKUSU ====================
@@ -906,8 +909,8 @@ export function hamlePozuCiz(tuval, karakter, hamle) {
   ctx.clearRect(0, 0, w, h);
 
   const isk = karakter.isk;
-  const olcek = Math.min(w / 142, h / 134);
-  ctx.translate(w * .46, h * .88);
+  const olcek = Math.min(w / 174, h / 140);
+  ctx.translate(w * .41, h * .88);
   ctx.scale(olcek, olcek);
   karakterCiz(ctx, karakter.sprite, isk, hamleVitrini(isk, hamle), karakter.huy);
   ctx.restore();
