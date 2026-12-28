@@ -5,7 +5,6 @@ function yuv(n) {
   return Math.round(n * 10) / 10;
 }
 
-// Hafif el titremesiyle kapalı veya açık eğri üretici (belirli tohumlu)
 function elCizgisi(noktalar, titreme = 1.1, tohum = 1) {
   let s = tohum >>> 0 || 1;
   const rnd = () => {
@@ -34,137 +33,145 @@ function elips(cx, cy, rx, ry, adim = 18, tohum = 1, titreme = 1.4) {
   return elCizgisi(pts, titreme, tohum);
 }
 
-// 1. Terlik Nene: topuzlu, geniş etekli teyze + öne fırlamaya hazır kocaman terlik (kırmızı kızgın)
+// 1. Terlik Nene: başörtülü ve topuzlu nene + elinde havaya kalkmış kocaman belirgin terlik!
 const terlikNeneResim = {
   cizgiler: [
-    // Gövde (tombul etek + omuz)
+    // Başörtüsü / yazma + tombul etek tek ana silüette (boyun düğümü belirgin)
     elCizgisi([
-      [92, 86], [108, 78], [134, 79], [149, 89],
-      [158, 118], [168, 162], [160, 184], [125, 189],
-      [84, 185], [75, 162], [83, 120], [92, 86],
-    ], 1.6, 11),
-    // Topuz (başın tepesinde yuvarlak topuz)
-    elips(118, 63, 17, 14, 14, 12, 1.1),
-    // Topuz tokası / şişi (sivri uç!)
-    elCizgisi([[96, 56], [142, 69]], 0.8, 13),
-    // Havaya kalkmış kocaman terlik (sağda öne uzanır)
+      [88, 70], [114, 62], [138, 70], [148, 96],
+      [140, 120], [154, 152], [158, 186], [116, 192],
+      [74, 186], [78, 150], [88, 120], [78, 96], [88, 70],
+    ], 1.4, 11),
+    // Başörtüsünün alt kenar bağı (yüzü ve gövdeyi ayırır, kapalı iki bölge)
+    elCizgisi([[86, 120], [114, 128], [142, 120]], 0.8, 12),
+    // Arkadan/tepeden fırlayan kocaman topuz (saç topuzu)
+    elips(86, 62, 15, 13, 12, 13, 1.0),
+    // Havaya kalkmış kocaman ev terliği — kavisli taban (sağda yüksekte, hemen seçilir!)
     elCizgisi([
-      [152, 118], [184, 108], [202, 116], [198, 131],
-      [172, 137], [150, 132], [152, 118],
-    ], 1.2, 14),
-    // Terlik bandı
-    elCizgisi([[165, 113], [169, 134]], 0.7, 15),
+      [152, 118], [176, 108], [202, 86], [214, 92],
+      [212, 106], [184, 124], [154, 130], [152, 118],
+    ], 1.1, 14),
+    // Terliğin kalın açık burunlu üst kayışı (kemerli!)
+    elCizgisi([
+      [168, 109], [166, 86], [184, 78], [198, 90], [192, 100],
+    ], 0.9, 15),
+    // Önlük cebi / düğüm detayı (nene silüetini pekiştirir)
+    elCizgisi([[104, 154], [128, 154], [126, 174], [106, 174], [104, 154]], 0.7, 16),
   ],
   boyalar: [
-    { x: 120, y: 138, renk: 'kirmizi', n: 1 },
-    { x: 118, y: 63, renk: 'siyah', n: 2 },
-    { x: 178, y: 123, renk: 'sari', n: 4 },
+    { x: 116, y: 144, renk: 'kirmizi', n: 2 }, // Kırmızı etek/hırka
+    { x: 114, y: 94, renk: 'pembe', n: 2 },    // Pembe başörtüsü
+    { x: 85, y: 61, renk: 'siyah', n: 3 },     // Saç topuzu
+    { x: 184, y: 112, renk: 'sari', n: 4 },    // Sarı terlik tabanı
+    { x: 180, y: 92, renk: 'mavi', n: 5 },     // Mavi terlik bandı
   ],
 };
 
-// 2. Demli: ince belli Türk çay bardağı, klasik tabağı ve minik çay kaşığı
+// 2. Demli: ince belli Türk çay bardağı, klasik tabağı ve tepede çay kaşığı
 const demliResim = {
   cizgiler: [
-    // İnce belli çay bardağı dış hat (kapalı)
+    // İnce belli çay bardağı (beli daha belirgin kıvrımlı)
     elCizgisi([
-      [91, 66], [125, 63], [159, 66],
-      [154, 88], [143, 112], [146, 134], [156, 156],
-      [148, 170], [125, 174], [102, 170], [94, 156],
-      [104, 134], [107, 112], [96, 88], [91, 66],
-    ], 1.2, 21),
-    // Çay yüzeyi çizgisi (bardak duvarına iyice değsin, sızmasın)
-    elCizgisi([[91, 84], [125, 88], [158, 84]], 0.8, 22),
-    // Çay tabağı (altında geniş yay)
+      [88, 66], [125, 62], [162, 66],
+      [154, 90], [139, 114], [144, 138], [156, 158],
+      [146, 172], [125, 175], [104, 172], [94, 158],
+      [106, 138], [111, 114], [96, 90], [88, 66],
+    ], 1.1, 21),
+    // Çay yüzeyi çizgisi (duvarlara tam değer)
+    elCizgisi([[89, 86], [125, 90], [160, 86]], 0.7, 22),
+    // Çay tabağı
     elCizgisi([
-      [74, 172], [104, 168], [146, 168], [176, 172],
-      [164, 186], [125, 191], [86, 186], [74, 172],
-    ], 1.2, 23),
-    // Bardaktan çıkan çay kaşığı sapı
-    elCizgisi([[140, 84], [155, 53], [163, 55], [146, 85]], 0.7, 24),
+      [72, 174], [104, 169], [146, 169], [178, 174],
+      [164, 188], [125, 193], [86, 188], [72, 174],
+    ], 1.1, 23),
+    // Bardaktan çıkan minik çay kaşığı (sap + oval uç)
+    elCizgisi([[140, 86], [156, 52], [166, 50], [167, 58], [147, 87]], 0.7, 24),
   ],
   boyalar: [
-    { x: 125, y: 130, renk: 'kirmizi', n: 2 },
-    { x: 125, y: 179, renk: 'mavi', n: 3 },
+    { x: 125, y: 132, renk: 'kirmizi', n: 2 }, // Tavşan kanı çay
+    { x: 125, y: 181, renk: 'mavi', n: 3 },    // Mavi tabak
   ],
 };
 
-// 3. Kıvırcık Patlıcan: tombiş kıvrık patlıcan + yeşil yapraklı başlık + kıvırcık yan tutam
+// 3. Kıvırcık Patlıcan: tombul kıvrık patlıcan + sivri yeşil yaprak tacı + kıvırcık sap & yan bukle
 const patlicanResim = {
   cizgiler: [
-    // Patlıcan gövdesi (altta tombul, üstte kıvrık)
+    // Kıvrık patlıcan gövdesi (altta tombul, üstte boynu incelen)
     elCizgisi([
-      [112, 74], [136, 73], [150, 96], [160, 128],
-      [163, 160], [148, 184], [118, 190], [89, 178],
-      [81, 150], [92, 118], [104, 92], [112, 74],
-    ], 1.5, 31),
-    // Yeşil yapraklı taç (kapalı şapka)
+      [110, 74], [138, 72], [148, 98], [162, 132],
+      [166, 164], [146, 188], [112, 192], [84, 178],
+      [78, 148], [94, 116], [104, 92], [110, 74],
+    ], 1.4, 31),
+    // Dişli yeşil yapraklı başlık
     elCizgisi([
-      [96, 82], [105, 62], [121, 56], [142, 62],
-      [152, 82], [138, 76], [125, 88], [112, 76], [96, 82],
+      [94, 84], [104, 60], [122, 54], [144, 60],
+      [154, 84], [138, 76], [124, 92], [110, 76], [94, 84],
     ], 1.1, 32),
-    // Kıvırcık sap tepede
-    elCizgisi([[122, 56], [128, 44], [140, 44], [142, 53], [134, 56]], 0.7, 33),
-    // Kıvırcık bıyık / bukle solda
-    elCizgisi([[86, 118], [72, 113], [70, 125], [81, 129]], 0.7, 34),
+    // Kıvırcık yaylı sap tepede
+    elCizgisi([[122, 54], [126, 40], [140, 38], [144, 48], [134, 52]], 0.7, 33),
+    // Solda kıvırcık bukle
+    elCizgisi([[88, 118], [72, 110], [68, 124], [80, 130]], 0.7, 34),
   ],
   boyalar: [
-    { x: 124, y: 140, renk: 'siyah', n: 1 },
+    { x: 124, y: 144, renk: 'siyah', n: 1 },
     { x: 124, y: 69, renk: 'yesil', n: 2 },
   ],
 };
 
-// 4. Tek Çorap: yalnız, yamalı, lastik ağızlı çorap
+// 4. Tek Çorap: yalnız, lastik ağızlı, kare yamalı çorap
 const tekCorapResim = {
   cizgiler: [
-    // Çorap dış hat (L biçimli, burun sağa uzanır)
+    // Çorap dış hat
     elCizgisi([
-      [86, 62], [132, 62], [134, 122], [168, 134],
-      [186, 152], [180, 174], [154, 182], [104, 176],
-      [82, 158], [84, 112], [86, 62],
-    ], 1.5, 41),
-    // Üst lastik çizgisi (manşet — duvarlara iyice değer)
-    elCizgisi([[82, 85], [136, 85]], 0.8, 42),
+      [84, 60], [132, 60], [134, 122], [168, 134],
+      [188, 152], [182, 176], [154, 184], [102, 178],
+      [80, 158], [82, 112], [84, 60],
+    ], 1.4, 41),
+    // Üst lastik çizgisi (duvara iyice değer)
+    elCizgisi([[81, 84], [136, 84]], 0.7, 42),
     // Burun bölmesi
-    elCizgisi([[155, 128], [145, 183]], 0.8, 43),
-    // Kare yama (ortada belirgin)
+    elCizgisi([[156, 128], [146, 184]], 0.7, 43),
+    // Kare yama
     elCizgisi([
       [96, 116], [120, 114], [122, 138], [98, 140], [96, 116],
     ], 0.9, 44),
-    // Yama dikiş çizgileri (3 kısa dikiş)
-    elCizgisi([[103, 112], [103, 119]], 0.4, 45),
-    elCizgisi([[114, 136], [114, 143]], 0.4, 46),
+    // Manşet lastik çizgileri + yama dikişleri
+    [[98, 63], [98, 82]],
+    [[116, 63], [116, 82]],
+    [[103, 111], [103, 119]],
+    [[114, 136], [114, 144]],
   ],
   boyalar: [
     { x: 112, y: 158, renk: 'pembe', n: 3 },
-    { x: 108, y: 73, renk: 'sari', n: 2 },
-    { x: 168, y: 155, renk: 'mavi', n: 3 },
+    { x: 108, y: 72, renk: 'sari', n: 2 },
+    { x: 168, y: 156, renk: 'mavi', n: 3 },
     { x: 109, y: 127, renk: 'yesil', n: 4 },
   ],
 };
 
-// 5. Simit Rıza: delikli halka simit, susam taneleri ve pala bıyık!
+// 5. Simit Rıza: delikli halka simit, susam taneleri ve kocaman kıvrık pala bıyık!
 const simitRizaResim = {
   cizgiler: [
-    // Dış halka
-    elips(125, 124, 62, 60, 20, 51, 1.8),
+    // Dış simit halkası
+    elips(125, 124, 62, 60, 20, 51, 1.9),
     // İç delik
-    elips(125, 124, 24, 23, 14, 52, 1.1),
-    // Pala bıyık (simidin alt yarısında gururla kıvrılır)
+    elips(125, 124, 23, 22, 14, 52, 1.1),
+    // Gür pala bıyık (kıvrık uçlu, belirgin!)
     elCizgisi([
-      [84, 146], [96, 156], [112, 152], [125, 147],
-      [138, 152], [154, 156], [166, 146],
+      [76, 142], [86, 158], [106, 158], [125, 148],
+      [144, 158], [164, 158], [174, 142],
     ], 0.8, 53),
-    // Susamlar (kısa çizgiler, mürekkep bütçesine sığar)
-    [[96, 86], [102, 91]],
-    [[124, 75], [131, 77]],
-    [[151, 86], [156, 92]],
-    [[169, 116], [171, 123]],
-    [[79, 117], [81, 124]],
-    [[112, 171], [119, 173]],
-    [[136, 171], [143, 169]],
+    // Susamlar
+    [[94, 84], [101, 89]],
+    [[122, 74], [130, 76]],
+    [[150, 84], [156, 90]],
+    [[170, 114], [172, 122]],
+    [[78, 115], [80, 123]],
+    [[110, 172], [118, 174]],
+    [[134, 172], [142, 170]],
   ],
   boyalar: [
-    { x: 125, y: 88, renk: 'sari', n: 2 },
+    { x: 125, y: 86, renk: 'sari', n: 2 },
   ],
 };
 
@@ -176,10 +183,8 @@ export const KADRO = [
     egilim: { atil: 6, celme: 2, dur: 2 },
     resim: terlikNeneResim,
     ekler: [
-      // Ek 1: öne uzanan oklava
-      elCizgisi([[156, 148], [214, 140], [216, 147], [158, 155]], 0.8, 101),
-      // Ek 2: topuzdan fırlayan sivri firkete
-      elCizgisi([[130, 55], [168, 34], [162, 54]], 0.7, 102),
+      elCizgisi([[154, 154], [216, 144], [218, 152], [156, 162]], 0.8, 101),
+      elCizgisi([[76, 52], [44, 34], [54, 58]], 0.7, 102),
     ],
   },
   {
@@ -189,9 +194,7 @@ export const KADRO = [
     egilim: { atil: 2, celme: 2, dur: 6 },
     resim: demliResim,
     ekler: [
-      // Ek 1: kıvrılan buhar bulutu
       elCizgisi([[116, 60], [108, 45], [122, 34], [114, 22]], 0.7, 201),
-      // Ek 2: tabak altına küp şeker desteği
       elCizgisi([[164, 166], [184, 166], [184, 184], [164, 184], [164, 166]], 0.6, 202),
     ],
   },
@@ -202,9 +205,7 @@ export const KADRO = [
     egilim: { atil: 2, celme: 6, dur: 2 },
     resim: patlicanResim,
     ekler: [
-      // Ek 1: sağdan çıkan kıvrık çelme dalı
       elCizgisi([[158, 152], [188, 164], [196, 150], [182, 144]], 0.8, 301),
-      // Ek 2: sivri yaprak dikeni
       elCizgisi([[146, 70], [184, 58], [154, 86]], 0.7, 302),
     ],
   },
@@ -215,9 +216,7 @@ export const KADRO = [
     egilim: { atil: 5, celme: 4, dur: 1 },
     resim: tekCorapResim,
     ekler: [
-      // Ek 1: burunda sivri çengelli iğne
       elCizgisi([[182, 154], [214, 150], [188, 168]], 0.7, 401),
-      // Ek 2: topuğa kocaman ağır yama
       elCizgisi([[68, 142], [90, 142], [90, 174], [68, 174], [68, 142]], 0.7, 402),
     ],
   },
@@ -228,9 +227,7 @@ export const KADRO = [
     egilim: { atil: 2, celme: 3, dur: 5 },
     resim: simitRizaResim,
     ekler: [
-      // Ek 1: sağa uzanan ekstra bıyık ucu
-      elCizgisi([[164, 147], [198, 134], [182, 156]], 0.7, 501),
-      // Ek 2: başa küçük kasket siperi
+      elCizgisi([[168, 146], [204, 134], [186, 158]], 0.7, 501),
       elCizgisi([[96, 68], [134, 56], [176, 66], [148, 72]], 0.7, 502),
     ],
   },

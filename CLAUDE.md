@@ -70,4 +70,12 @@ olay   = { t, tur: 'kart'|'carpma'|'celme'|'blok'|'dusus'|'sayfa'|'bakisma', kim
 - Aynı Wi-Fi'da: `python3 -m http.server 8777 -d oyun`
 - Test (Windows PC'de): `python3 ~/.agents/skills/testler-windowsta/windowsta.py -- 'npm test'`
 - Baştan sona tur ve ekran görüntüsü: `araclar/tur.mjs` (başsız Chrome, `ekran/` klasörüne yazar)
+- Dövüşü kare kare görmek ve kare süresi: `araclar/serit.mjs` (beş uç çizim, `ekran/serit-*.jpg`)
+- `?hiz=8` dövüşü hızlandırır (yalnız deneme).
 - GitHub'a gönderme ve yayın: önce kullanıcıya sor.
+
+## Durum
+- 2026-12-28: 1. aşama (tek cihaz) hazır. Gerçek iPhone ve iPad'de denenmedi; "komik mi, çizmek rahat mı" sorusunun cevabı bekleniyor.
+- Düz http'de iPhone paylaşma menüsü açılmaz; poster basılı tutularak kaydedilir. https'te Paylaş düğmesi çıkar.
+- Yayından önce `ShantellSans.ttf` (1,3 MB) küçültülmeli.
+- Sıradaki: 2. aşama, linkle iki telefondan oynama.

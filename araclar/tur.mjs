@@ -78,6 +78,7 @@ for (const f of fs.readdirSync(ekranDir)) {
 
 const TURLAR = [
   { ad: 'tel-dik', w: 390, h: 844, mobil: true, mod: 'tek' },
+  { ad: 'tel-dik-iki', w: 390, h: 844, mobil: true, mod: 'iki' },
   { ad: 'tel-yatay', w: 844, h: 390, mobil: true, mod: 'iki' },
   { ad: 'ipad-dik', w: 1024, h: 1366, mobil: true, mod: 'tek' },
   { ad: 'ipad-yatay', w: 1366, h: 1024, mobil: false, mod: 'tek' },
@@ -200,8 +201,8 @@ async function turCalistir({ ad, w, h, mobil, mod }) {
       await sleep(100);
     };
 
-    const ekranCek = async (etiket) => {
-      await sleep(80);
+    const ekranCek = async (etiket, bekleMs = 80) => {
+      if (bekleMs > 0) await sleep(bekleMs);
       const s = await send('Page.captureScreenshot', { format: 'jpeg', quality: 86 });
       fs.writeFileSync(path.join(ekranDir, `${ad}-${etiket}.jpg`), Buffer.from(s.data, 'base64'));
       // Görünür düğmelerin 44px altı veya ekran dışı taşma kontrolü
@@ -214,11 +215,14 @@ async function turCalistir({ ad, w, h, mobil, mod }) {
           if (st.display === 'none' || st.visibility === 'hidden') return;
           const r = b.getBoundingClientRect();
           if (r.width === 0 && r.height === 0) return;
-          if (r.width < 43 || r.height < 43) {
-            sorunlar.push('KUCUK:' + (b.id || b.textContent.trim()) + ':' + Math.round(r.width) + 'x' + Math.round(r.height));
+          const cubuk = b.classList.contains('kalem-cubuk');
+          const gorunenBoy = cubuk ? Math.min(r.bottom, vh) - Math.max(r.top, 0) : r.height;
+          if (r.width < 43 || gorunenBoy < 43) {
+            sorunlar.push('KUCUK:' + (b.id || b.textContent.trim() || b.getAttribute('aria-label')) + ':' + Math.round(r.width) + 'x' + Math.round(gorunenBoy));
           }
-          if (r.left < -2 || r.top < -2 || r.right > vw + 2 || r.bottom > vh + 2) {
-            sorunlar.push('TASMA:' + (b.id || b.textContent.trim()) + ':' + Math.round(r.right) + ',' + Math.round(r.bottom));
+          const altSinir = cubuk ? vh + 28 : vh + 2;
+          if (r.left < -2 || r.top < -2 || r.right > vw + 2 || r.bottom > altSinir) {
+            sorunlar.push('TASMA:' + (b.id || b.textContent.trim() || b.getAttribute('aria-label')) + ':' + Math.round(r.right) + ',' + Math.round(r.bottom));
           }
         });
         return sorunlar;
@@ -251,6 +255,21 @@ async function turCalistir({ ad, w, h, mobil, mod }) {
     await send('Page.navigate', { url: `${baseUrl}/?hiz=8` });
     await bekleEkran('giris');
     await sleep(300);
+    // Tarayıcı grafik belleğini kaybedip yarım saniyede geri getirebilir; oyun kendini yeniden boyamalı.
+    const dolu = () => js(`(()=>{
+      const c = document.getElementById('giris-tuval');
+      if (!c || c.width === 0 || c.height === 0) return false;
+      const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
+      let n = 0;
+      for (let i = 3; i < d.length; i += 64) if (d[i] > 40) n++;
+      return n > 20;
+    })()`);
+    let girisDolu = await dolu();
+    for (let i = 0; i < 15 && !girisDolu; i++) { await sleep(200); girisDolu = await dolu(); }
+    await js("document.getElementById('giris-tuval').dispatchEvent(new Event('contextrestored'))");
+    await sleep(250);
+    girisDolu = girisDolu && await dolu();
+    if (!girisDolu) hatalar.push('giris-tuval bos veya bozuk');
     await ekranCek('01-giris');
 
     // Başlat
@@ -379,8 +398,14 @@ async function turCalistir({ ad, w, h, mobil, mod }) {
         // Dövüş ekranı
         await bekleEkran('dovus');
         if (!dovusCekildi) {
-          await sleep(420);
-          await ekranCek('06-dovus');
+          // Vuruş ve sebep yazısının görünmesini bekle, hemen o anı çek
+          const dbas = Date.now();
+          while (Date.now() - dbas < 2200) {
+            const sebepVar = await js('!document.getElementById("kart-sebep")?.hidden');
+            if (sebepVar) break;
+            await sleep(20);
+          }
+          await ekranCek('06-dovus', 0);
           dovusCekildi = true;
         }
 
@@ -441,9 +466,7 @@ async function turCalistir({ ad, w, h, mobil, mod }) {
 }
 
 try {
-  for (const t of TURLAR) {
-    await turCalistir(t);
-  }
+  await Promise.all(TURLAR.map(turCalistir));
 } finally {
   server.close();
 }

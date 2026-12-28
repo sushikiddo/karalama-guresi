@@ -1,12 +1,12 @@
-import { karakterSpriteBas } from './pastel.js';
+import { karakterSpriteBas, pastelSekilBoya, mumsuCizgiCiz, elCokgenNoktalari } from './pastel.js';
 import { yuzCiz } from './sahne.js';
 
 function cizgiliKagitArkaPlan(ctx, en, boy) {
-  ctx.fillStyle = '#fbf8f0';
+  ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, en, boy);
 
-  // Hafif defter yatay çizgileri
-  ctx.strokeStyle = 'rgba(82, 138, 204, 0.22)';
+  // Defter yatay mavi çizgileri
+  ctx.strokeStyle = 'rgba(78, 134, 206, 0.22)';
   ctx.lineWidth = 2.5;
   for (let y = 96; y < boy - 40; y += 54) {
     ctx.beginPath();
@@ -16,36 +16,38 @@ function cizgiliKagitArkaPlan(ctx, en, boy) {
   }
 
   // Sol kırmızı defter kenar çizgisi
-  ctx.strokeStyle = 'rgba(216, 94, 102, 0.34)';
+  ctx.strokeStyle = 'rgba(222, 92, 100, 0.32)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(118, 42);
   ctx.lineTo(118, boy - 42);
   ctx.stroke();
 
-  // Çift elle çizilmiş çerçeve
-  ctx.strokeStyle = '#1e1b18';
-  ctx.lineWidth = 7;
-  ctx.strokeRect(36, 36, en - 72, boy - 72);
-  ctx.lineWidth = 3;
-  ctx.strokeRect(50, 50, en - 100, boy - 100);
+  // Elle çizilmiş mumsu çerçeve (düz kenarlı, hafif el titremeli)
+  mumsuCizgiCiz(
+    ctx,
+    elCokgenNoktalari([[38, 38], [en - 38, 38], [en - 38, boy - 38], [38, boy - 38], [38, 38]], 48, 2.4, 901),
+    { kalinlik: 6.5, renk: '#1e1b18', tohum: 901, alfa: 0.92 },
+  );
 
   // Köşe maskeleme bantları
   const bantlar = [
-    [56, 46, -0.35],
-    [en - 56, 46, 0.35],
-    [56, boy - 46, 0.35],
-    [en - 56, boy - 46, -0.35],
+    [58, 48, -0.35],
+    [en - 58, 48, 0.35],
+    [58, boy - 48, 0.35],
+    [en - 58, boy - 48, -0.35],
   ];
-  for (const [x, y, a] of bantlar) {
+  for (let i = 0; i < bantlar.length; i++) {
+    const [x, y, a] = bantlar[i];
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(a);
-    ctx.fillStyle = 'rgba(232, 214, 174, 0.85)';
-    ctx.strokeStyle = 'rgba(30, 27, 24, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.fillRect(-52, -16, 104, 32);
-    ctx.strokeRect(-52, -16, 104, 32);
+    pastelSekilBoya(
+      ctx,
+      (c) => c.rect(-52, -16, 104, 32),
+      'acik',
+      { tohum: 910 + i, alfa: 0.88, adim: 5, sinir: { x: -56, y: -20, w: 112, h: 40 }, kenarCiz: true, kenarRenk: 'rgba(30,27,24,0.35)', kenarKalinlik: 1.8 },
+    );
     ctx.restore();
   }
 }
@@ -53,22 +55,47 @@ function cizgiliKagitArkaPlan(ctx, en, boy) {
 function koseIsinlariCiz(ctx, cx, cy) {
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.strokeStyle = 'rgba(239, 184, 41, 0.45)';
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 10;
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
-    const r1 = i % 2 === 0 ? 190 : 215;
-    const r2 = i % 2 === 0 ? 310 : 285;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
-    ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
-    ctx.stroke();
+    const r1 = i % 2 === 0 ? 185 : 210;
+    const r2 = i % 2 === 0 ? 315 : 280;
+    mumsuCizgiCiz(
+      ctx,
+      [[Math.cos(a) * r1, Math.sin(a) * r1], [Math.cos(a) * r2, Math.sin(a) * r2]],
+      { kalinlik: 9, renk: '#f4c030', tohum: 920 + i, alfa: 0.52 },
+    );
   }
   ctx.restore();
 }
 
-function posterKarakterCiz(ctx, sprite, isk, huy, { x, y, olcek, aci, gozTip, bakX = 0 }) {
+function sersemYildizlarCiz(ctx, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  const yildiz = (sx, sy, r, renk) => {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.fillStyle = renk;
+    ctx.strokeStyle = '#1e1b18';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const rad = i % 2 === 0 ? r : r * 0.42;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  };
+  yildiz(-56, -86, 18, '#f4c030');
+  yildiz(12, -102, 14, '#e24640');
+  yildiz(64, -74, 16, '#3882d4');
+  ctx.restore();
+}
+
+function posterKarakterCiz(ctx, sprite, isk, huy, { x, y, olcek, aci, hal, gozTip, bakX = 0 }) {
   if (!sprite) return;
   ctx.save();
   ctx.translate(x, y);
@@ -82,9 +109,10 @@ function posterKarakterCiz(ctx, sprite, isk, huy, { x, y, olcek, aci, gozTip, ba
   ctx.lineCap = 'round';
   const kalcalar = isk?.kalcalar ?? [{ x: -14, y: 24 }, { x: 14, y: 24 }];
   const bacakBoy = isk?.bacakBoy ?? 24;
-  for (const k of kalcalar) {
-    const ucY = k.y + bacakBoy * 0.82;
-    const egim = gozTip === 'carpi' ? 8 : 0;
+  for (let i = 0; i < kalcalar.length; i++) {
+    const k = kalcalar[i];
+    const ucY = k.y + bacakBoy * (hal === 'yatik' ? 0.72 : 0.85);
+    const egim = hal === 'yatik' ? (i === 0 ? -9 : 11) : 0;
     ctx.beginPath();
     ctx.moveTo(k.x, k.y);
     ctx.lineTo(k.x + egim, ucY);
@@ -94,16 +122,17 @@ function posterKarakterCiz(ctx, sprite, isk, huy, { x, y, olcek, aci, gozTip, ba
     ctx.fill();
   }
 
-  karakterSpriteBas(ctx, sprite, 0);
+  karakterSpriteBas(ctx, sprite, 1);
   yuzCiz(
     ctx,
     isk,
     {
       yon: 1,
+      hal,
       goz: {
         ac: [1, 1],
         bakX,
-        bakY: gozTip === 'carpi' ? 0 : -0.1,
+        bakY: hal === 'yatik' ? 0 : -0.1,
         tip: gozTip,
       },
     },
@@ -123,10 +152,12 @@ function satirSigdir(ctx, metin, maxEn, basFont) {
 }
 
 /**
- * 1080x1350 güreş afişi üretir; gerçek maç skorunu, kazananı, kaybedeni ve raunt özetini basar.
+ * 1080x1350 güreş afişi: beyaz çizgili defter kâğıdı, pastel başlık lekesi,
+ * sevinçli büyük kazanan, altta daha büyük ve komik (dili dışarıda, yıldızlı) kaybeden,
+ * iri okunaklı maç özeti + belirleyici sebep cümlesi.
  */
 export function posterUret({
-  kazananTaraf, // 'a' | 'b'
+  kazananTaraf,
   a,
   b,
   skor,
@@ -146,127 +177,127 @@ export function posterUret({
 
   cizgiliKagitArkaPlan(ctx, W, H);
 
-  // Üst şerit: KARALAMA GÜREŞİ
-  ctx.save();
-  ctx.fillStyle = '#df3f3a';
-  ctx.strokeStyle = '#1e1b18';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.roundRect(140, 82, W - 280, 92, 22);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#fbf8f0';
-  ctx.font = '800 50px "Shantell Sans", cursive, sans-serif';
+  // Üst pastel kırmızı başlık lekesi
+  pastelSekilBoya(
+    ctx,
+    (c) => {
+      c.moveTo(148, 86);
+      c.quadraticCurveTo(W / 2, 74, W - 148, 88);
+      c.quadraticCurveTo(W - 134, 130, W - 150, 174);
+      c.quadraticCurveTo(W / 2, 184, 150, 172);
+      c.quadraticCurveTo(134, 128, 148, 86);
+      c.closePath();
+    },
+    'kirmizi',
+    { tohum: 930, alfa: 0.92, adim: 7, sinir: { x: 120, y: 68, w: W - 240, h: 124 } },
+  );
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 54px "Shantell Sans", cursive, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('KARALAMA GÜREŞİ', W / 2, 130);
-  ctx.restore();
+  ctx.fillText('KARALAMA GÜREŞİ', W / 2, 131);
 
-  // "ŞAMPİYON" etiketi (metin genişliğine göre taşmayan şerit)
+  // Sarı pastel "DEFTERİN ŞAMPİYONU" şeridi
   ctx.save();
   ctx.translate(W / 2, 224);
-  ctx.rotate(-0.02);
-  ctx.font = '800 32px "Shantell Sans", cursive, sans-serif';
-  const etiketYazi = 'DEFTERİN ŞAMPİYONU';
-  const etiketEn = Math.max(410, Math.ceil(ctx.measureText(etiketYazi).width) + 56);
-  ctx.fillStyle = '#efb829';
-  ctx.strokeStyle = '#1e1b18';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.roundRect(-etiketEn / 2, -30, etiketEn, 60, 16);
-  ctx.fill();
-  ctx.stroke();
+  ctx.rotate(-0.018);
+  pastelSekilBoya(
+    ctx,
+    (c) => c.roundRect(-245, -30, 490, 62, 18),
+    'sari',
+    { tohum: 931, alfa: 0.92, adim: 6, sinir: { x: -250, y: -35, w: 500, h: 72 } },
+  );
   ctx.fillStyle = '#1e1b18';
+  ctx.font = '800 34px "Shantell Sans", cursive, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(etiketYazi, 0, 2);
+  ctx.fillText('DEFTERİN ŞAMPİYONU', 0, 2);
   ctx.restore();
 
   // Kazananın arkasında pastel güneş ışınları
-  koseIsinlariCiz(ctx, W * 0.5, 550);
+  koseIsinlariCiz(ctx, W * 0.5, 515);
 
-  // Kazanan büyük ve gururlu
+  // Kazanan büyük ve sevinçli!
   posterKarakterCiz(ctx, kazanan.sprite, kazanan.isk, kazanan.huy, {
     x: W * 0.5,
-    y: 550,
-    olcek: 3.6,
+    y: 515,
+    olcek: 3.45,
     aci: -0.05,
+    hal: 'sevinc',
     gozTip: 'acik',
     bakX: 0.2,
   });
 
-  // Kazananın adı büyük
+  // Kazananın adı kocaman el yazısıyla
   ctx.save();
-  const adBoy = satirSigdir(ctx, kazanan.ad, W - 180, 72);
+  const adBoy = satirSigdir(ctx, kazanan.ad, W - 160, 74);
   ctx.font = `800 ${adBoy}px "Shantell Sans", cursive, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = '#fbf8f0';
-  ctx.strokeText(kazanan.ad, W / 2, 810);
+  ctx.lineWidth = 12;
+  ctx.strokeStyle = '#ffffff';
+  ctx.strokeText(kazanan.ad, W / 2, 760);
   ctx.fillStyle = '#1e1b18';
-  ctx.fillText(kazanan.ad, W / 2, 810);
+  ctx.fillText(kazanan.ad, W / 2, 760);
   ctx.restore();
 
-  // Skor damgası (sol altta)
+  // Skor (sol altta sarı pastel leke üstünde)
   ctx.save();
-  ctx.translate(275, 975);
-  ctx.rotate(-0.06);
-  ctx.fillStyle = '#fff3c7';
-  ctx.strokeStyle = '#1e1b18';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.roundRect(-165, -74, 330, 148, 24);
-  ctx.fill();
-  ctx.stroke();
+  ctx.translate(278, 935);
+  ctx.rotate(-0.05);
+  pastelSekilBoya(
+    ctx,
+    (c) => c.roundRect(-175, -78, 350, 156, 26),
+    'acikSari',
+    { tohum: 932, alfa: 0.92, adim: 6, sinir: { x: -180, y: -82, w: 360, h: 164 } },
+  );
   ctx.fillStyle = '#1e1b18';
-  ctx.font = '800 84px "Shantell Sans", cursive, sans-serif';
+  ctx.font = '800 88px "Shantell Sans", cursive, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`${skorKazanan} — ${skorKaybeden}`, 0, -4);
-  ctx.font = '700 24px "Shantell Sans", cursive, sans-serif';
-  ctx.fillStyle = '#564f47';
-  ctx.fillText(`vs ${kaybeden.ad}`, 0, 50);
+  ctx.fillText(`${skorKazanan} — ${skorKaybeden}`, 0, -10);
+  ctx.font = '700 28px "Shantell Sans", cursive, sans-serif';
+  ctx.fillStyle = '#4a433c';
+  ctx.fillText(`rakip: ${kaybeden.ad}`, 0, 50);
   ctx.restore();
 
-  // Kaybeden altta küçük ve yamuk (çarpı gözlü!)
+  // Kaybeden altta DAHA BÜYÜK ve KOMİK: yamuk yatmış, çarpı gözlü, dili dışarıda, yıldızlı!
   ctx.save();
-  // Kaybedenin altında çizgili masa gölgesi
-  ctx.fillStyle = 'rgba(30, 27, 24, 0.14)';
+  ctx.fillStyle = 'rgba(30, 27, 24, 0.13)';
   ctx.beginPath();
-  ctx.ellipse(765, 1052, 132, 22, 0.08, 0, Math.PI * 2);
+  ctx.ellipse(755, 1028, 170, 26, 0.06, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
   posterKarakterCiz(ctx, kaybeden.sprite, kaybeden.isk, kaybeden.huy, {
-    x: 760,
-    y: 965,
-    olcek: 1.95,
-    aci: 1.18,
+    x: 750,
+    y: 928,
+    olcek: 2.55,
+    aci: 1.24,
+    hal: 'yatik',
     gozTip: 'carpi',
     bakX: 0,
   });
+  sersemYildizlarCiz(ctx, 745, 920);
 
-  // Raunt özeti kutusu (en altta)
+  // Maç özeti: büyük, okunaklı, her rauntta belirleyici sebep cümlesiyle!
   ctx.save();
-  ctx.fillStyle = '#f6efe1';
-  ctx.strokeStyle = '#1e1b18';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.roundRect(96, 1110, W - 192, 166, 20);
-  ctx.fill();
-  ctx.stroke();
+  pastelSekilBoya(
+    ctx,
+    (c) => c.roundRect(76, 1068, W - 152, 222, 22),
+    'acik',
+    { tohum: 933, alfa: 0.62, adim: 8, sinir: { x: 70, y: 1062, w: W - 140, h: 234 }, kenarCiz: true, kenarRenk: 'rgba(30,27,24,0.45)', kenarKalinlik: 2.8 },
+  );
 
   ctx.fillStyle = '#1e1b18';
-  ctx.font = '800 28px "Shantell Sans", cursive, sans-serif';
+  ctx.font = '800 34px "Shantell Sans", cursive, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('Maç özeti', 128, 1130);
+  ctx.fillText('Maç özeti', 106, 1086);
 
   const gosterilecek = rauntlar.slice(-3);
-  ctx.font = '600 25px "Shantell Sans", cursive, sans-serif';
-  ctx.fillStyle = '#3c3630';
+  ctx.font = '700 28px "Shantell Sans", cursive, sans-serif';
+  ctx.fillStyle = '#26221e';
   gosterilecek.forEach((r, idx) => {
     const bitisSoz =
       r.bitis === 'dustu'
@@ -275,8 +306,9 @@ export function posterUret({
           ? 'sayfa süpürdü'
           : 'berabere';
     const kazAd = r.kazanan === 'a' ? a.ad : r.kazanan === 'b' ? b.ad : 'Kimse';
-    const satir = `${r.no}. Raunt: ${kazAd} — ${bitisSoz}`;
-    ctx.fillText(satir, 128, 1170 + idx * 33, W - 256);
+    const sebepEk = r.sebep ? ` · ${r.sebep}` : '';
+    const satir = `${r.no}. Raunt: ${kazAd} — ${bitisSoz}${sebepEk}`;
+    ctx.fillText(satir, 106, 1138 + idx * 46, W - 212);
   });
   ctx.restore();
 

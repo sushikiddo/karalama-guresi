@@ -6,8 +6,8 @@ export const DOGUS_SURE = 4.1;
 
 const ADIM = 3;
 const VUR = 1.38;
-const SEK = 1.49;
-const DURUL = 2.66;
+const SEK = VUR + 0.1;
+const DURUL = 2.86;
 const TAM_TUR = 2 * Math.PI;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const oran = (t, bas, son) => clamp((t - bas) / (son - bas), 0, 1);
@@ -20,7 +20,7 @@ const vurgu = (t, a, b, c) => gec(t, a, b) * (1 - gec(t, b, c));
 const goz = (yon, ac = [1, 1], tip = 'acik', bakY = 0) => ({ ac, tip, bakX: yon, bakY });
 const kirp = (t, an) => 1 - vurgu(t, an - 0.06, an, an + 0.09);
 const altKalca = (isk) => Math.max(...isk.kalcalar.map((k) => k.y));
-const taban = (isk) => Math.max(isk.boy / 2 + 4, altKalca(isk) + isk.bacakBoy * 0.61);
+const taban = (isk) => Math.max(isk.boy / 2 + 8, altKalca(isk) + isk.bacakBoy * 0.75);
 
 function cevir(x, y, aci) {
   return { x: x * Math.cos(aci) - y * Math.sin(aci), y: x * Math.sin(aci) + y * Math.cos(aci) };
@@ -40,11 +40,11 @@ function yarilar(isk, aci, sx, sy) {
 }
 
 function durus(isk, i, x, yon, zemin = 0) {
-  const ayak = x + yon * (isk.kalcalar[i].x * 0.9 + (i ? 1 : -1) * isk.ayakBoy * 0.32);
+  const ayak = x + (isk.kalcalar[i].x * 0.9 + (i ? 1 : -1) * isk.ayakBoy * 0.48);
   return { x: zemin === MASA ? ayak : clamp(ayak, -SAYFA + isk.ayakBoy, SAYFA - isk.ayakBoy), y: zemin };
 }
 
-function adimAyagi(isk, i, yon, bas, son, u) {
+function adimAyagi(isk, i, yon, bas, son, u, yukselis = 1) {
   if (bas === son) return durus(isk, i, bas, yon);
   const adet = Math.max(1, Math.ceil(Math.abs(son - bas) / (isk.bacakBoy * 0.8)));
   const dongu = Math.min(adet - 1, Math.floor(u * adet));
@@ -52,7 +52,7 @@ function adimAyagi(isk, i, yon, bas, son, u) {
   const acik = oran(zaman, i / 2, (i + 1) / 2);
   const x = ara(bas, son, (dongu + yumusak(acik)) / adet);
   const ayak = durus(isk, i, x, yon);
-  ayak.y -= yay(acik) * (6 + isk.guc.hiz * 0.045);
+  ayak.y -= yay(acik) * yukselis * (8 + isk.guc.hiz * 0.10);
   return ayak;
 }
 
@@ -61,9 +61,9 @@ function poz(isk, x, yon, {
   ayaklar = isk.kalcalar.map((_, i) => durus(isk, i, x, yon, zemin)),
   bakis = goz(yon), bacakOran = 1, topla = 1, hal = 'bekle',
 } = {}) {
-  const yari = yarilar(isk, aci * yon, sx, sy);
+  const yari = yarilar(isk, aci, sx, sy);
   const baglar = isk.kalcalar.map((k) => ({
-    ...cevir(yon * k.x * sx, k.y * sy, aci),
+    ...cevir(k.x * sx, k.y * sy, aci),
     uzunluk: isk.bacakBoy + altKalca(isk) - k.y,
   }));
   const dizPayi = Math.max(...baglar.map((bag) => bag.y + bag.uzunluk * 0.52));
@@ -85,7 +85,11 @@ function poz(isk, x, yon, {
       uc: { x: eklemler.bilek.x + parmak.x, y: Math.min(zemin, eklemler.bilek.y + parmak.y) },
     };
   });
-  return { x, y, aci, sx, sy, yon, goz: bakis, bacak, bacakOran, topla, hal };
+  const tasma = Math.max(0, ...bacak.map(({ diz }) => diz.y - zemin));
+  if (tasma) {
+    for (const eklem of bacak) for (const nokta of Object.values(eklem)) nokta.y -= tasma;
+  }
+  return { x, y: y - tasma, aci, sx, sy, yon, goz: bakis, bacak, bacakOran, topla, hal };
 }
 
 export function bekle(isk, x, yon, t, huy) {
@@ -114,10 +118,10 @@ export function dogus(isk, x, yon, t) {
 
 function yerler(konum, a, b) {
   const aw = a.en / 2, bw = b.en / 2;
-  const orta = [-aw - 19, bw + 19];
+  const orta = [-aw - 36, bw + 36];
   const sag = SAYFA - clamp(bw * 0.55 + 9, 13, 34);
   const sol = -SAYFA + clamp(aw * 0.55 + 9, 13, 34);
-  const uc = konum >= 0 ? [sag - aw - bw - 23, sag] : [sol, sol + aw + bw + 23];
+  const uc = konum >= 0 ? [sag - aw - bw - 61, sag] : [sol, sol + aw + bw + 61];
   return orta.map((x, i) => ara(x, uc[i], Math.min(1, Math.abs(konum) / 100)));
 }
 
@@ -125,84 +129,117 @@ function adimPlani(adim, bas, son, iskeletler) {
   const hamle = [adim.a, adim.b];
   if (adim.a === 'dur' && adim.b === 'dur') return { bas, son, temas: bas, hamle, olay: 'bakisma' };
   const galip = adim.kazanan === 'a' ? 0 : adim.kazanan === 'b' ? 1 : -1;
-  const tur = galip >= 0 ? hamle[galip] : adim.a;
-  const olay = { atil: 'carpma', celme: 'celme', dur: 'blok' }[tur];
-  const temasPayi = iskeletler[0].en / 2 + iskeletler[1].en / 2 + (olay === 'celme' ? 10 : 3);
-  const mesafe = Math.max(0, bas[1] - bas[0] - temasPayi);
-  const pay = hamle[0] === 'dur' ? 0 : hamle[1] === 'dur' ? 1 : hamle[0] === hamle[1] ? 0.5 : hamle[0] === 'atil' ? 0.72 : 0.28;
-  const temas = [bas[0] + mesafe * pay, bas[1] - mesafe * (1 - pay)];
-  return { bas, son, temas, hamle, olay, galip };
+  const es = hamle[0] === hamle[1];
+  const olay = { atil: 'carpma', celme: 'celme', dur: 'blok' }[galip >= 0 ? hamle[galip] : hamle[0]];
+  const geri = bas.map((x, i) => {
+    const yon = i ? -1 : 1;
+    const sinir = SAYFA - iskeletler[i].en / 2 - 2;
+    const pay = hamle[i] === 'atil' ? 21 : hamle[i] === 'celme' ? 8 : 0;
+    return x - yon * clamp(sinir + x * yon, 0, pay);
+  });
+  const vuruslar = iskeletler.map((isk, i) => vurusHali({ hamle, olay, galip, es }, isk, i));
+  const enler = vuruslar.map(({ aci, sx, sy }, i) => yarilar(iskeletler[i], (i ? -1 : 1) * aci, sx, sy).x);
+  const temasPayi = olay === 'celme' ? (iskeletler[0].en + iskeletler[1].en) / 2 + 5 : enler[0] + enler[1] + 1;
+  const mesafe = Math.max(0, geri[1] - geri[0] - temasPayi);
+  const pay = hamle[0] === 'dur' ? 0 : hamle[1] === 'dur' ? 1 : es ? 0.5 : hamle[0] === 'atil' ? 0.77 : 0.23;
+  const temas = [geri[0] + mesafe * pay, geri[1] - mesafe * (1 - pay)];
+  const sekis = son.map((x, i) => {
+    const yon = i ? -1 : 1, yenildi = galip === 1 - i;
+    const dis = yenildi ? (olay === 'blok' ? 32 : 21) : es ? 14 : 0;
+    const hedef = x - yon * dis;
+    return yon * Math.max(-SAYFA + 12, Math.min(x * yon, hedef * yon));
+  });
+  const itis = es && olay === 'carpma' ? (galip === 0 ? 8 : galip === 1 ? -8 : 0) : 0;
+  return { bas, son, geri, temas, sekis, hamle, olay, galip, es, vuruslar, itis };
 }
 
-function adimPozu(plan, iskeletler, i, t, tur) {
-  const isk = iskeletler[i], yon = i ? -1 : 1;
-  const { bas, temas, son, hamle, olay, galip } = plan;
+function vurusHali(plan, isk, i) {
+  const { hamle, olay, galip, es } = plan;
+  const atil = hamle[i] === 'atil', celme = hamle[i] === 'celme';
+  const blok = olay === 'blok', yenildi = galip === 1 - i;
+  if (atil) return {
+    aci: yenildi && blok ? 0.29 : 0.23,
+    sx: yenildi && blok ? 0.63 : es ? 0.77 : 0.83, sy: yenildi && blok ? 1.22 : 1.12,
+    cok: 3, kalk: (yenildi && blok ? 0.08 : 0.25) * Math.max(0, 65 - isk.boy),
+  };
+  if (celme) return { aci: -0.18, sx: 1.13, sy: 0.75, cok: 12, kalk: 0 };
+  return { aci: -0.11, sx: 1.16, sy: yenildi ? 0.78 : 0.72, cok: 15, kalk: 0 };
+}
+
+function adimPozu(plan, isk, i, t, tur) {
+  const yon = i ? -1 : 1;
+  const { bas, geri, temas, sekis, son, hamle, olay, galip, es } = plan;
   if (olay === 'bakisma') {
     const ac = kirp(t, i ? 1.62 : 1.31);
     return poz(isk, bas[i], yon, { aci: tur, bakis: goz(yon * 0.85, [ac, ac]), hal: 'bakisma' });
   }
-  const kazandi = galip === i;
-  const yenildi = galip === 1 - i;
+
+  // Vuruş ve donma aynı zaman örneğini kullanır, ayaklar da o karede kalır.
+  const an = t >= VUR && t <= SEK ? VUR : t;
   const atil = hamle[i] === 'atil', celme = hamle[i] === 'celme';
-  const hafif = isk.guc.hiz / 100;
-  const basla = atil ? 0.58 - hafif * 0.22 : 0.52;
-  const gel = gec(t, basla, VUR);
-  const uc = gec(t, SEK, DURUL);
-  let x = t < SEK ? ara(bas[i], temas[i], gel) : ara(temas[i], son[i], uc);
-  const hazir = vurgu(t, 0.16, basla, VUR);
-  const temasAn = gec(t, VUR - 0.12, VUR) * (1 - gec(t, SEK, 1.78));
-  const air = oran(t, SEK, DURUL);
-  const sersem = yenildi ? vurgu(t, SEK, 1.77, DURUL) : 0;
-  const takla = yenildi && olay === 'celme';
-  const devril = takla && isk.guc.boy >= 76 && isk.guc.yuvarlak < 74;
-  const don = takla && !devril;
+  const yenildi = galip === 1 - i, hafif = isk.guc.hiz / 100;
+  const kosBas = atil ? 0.57 + 0.16 * hafif : 0.5;
+  const geriGit = gec(an, 0.08, kosBas);
+  const kos = gec(an, kosBas, VUR);
+  const sekBit = yenildi ? 2.10 + (1 - hafif) * 0.19 : 2.23;
+  const kafaKafaya = es && olay === 'carpma';
+  const ayril = kafaKafaya ? SEK + 0.2 : SEK;
+  const uc = gec(t, ayril, sekBit);
+  const dur = gec(t, sekBit, DURUL);
+  const air = oran(t, ayril, sekBit);
+  const tekme = es && celme;
+  const takla = yenildi && olay === 'celme' && !es;
   const yuvarlak = isk.guc.yuvarlak >= 74;
-  const ucus = don ? gec(air, 0.03, yuvarlak ? 0.64 : 0.82) : 0;
-  const yat = devril ? vurgu(air, 0, 0.44, 0.98) : 0;
-  const basVur = atil ? 0.105 * temasAn : 0;
-  const aci = tur + yon * (basVur - 0.1 * hazir - (olay === 'blok' ? 0.28 : 0.14) * sersem - yat * 1.56 - ucus * TAM_TUR);
-  const ezil = temasAn * (olay === 'blok' ? 0.13 : 0.08);
-  const sx = 1 - ezil + hazir * 0.06;
-  const sy = 1 + ezil * 0.7 - hazir * 0.08;
-  const ucan = (takla ? 1 : yenildi && olay === 'blok' ? 0.6 : 0) * yay(air);
-  const kalk = ucan * (14 + hafif * 16) + (takla && !devril ? 9 * yay(air) : 0);
-  const kenar = clamp((Math.abs(son[i]) - 90) / 38, 0, 1);
-  const sendele = kenar * vurgu(t, 2.4, 2.66, ADIM);
-  if (takla) {
-    const diger = 1 - i;
-    const rakipX = ara(temas[diger], son[diger], uc);
-    const salinim = gec(air, 0, 0.19) * (1 - gec(air, 0.74, 0.99));
-    const bosluk = (Math.hypot(isk.en, isk.boy) - isk.en) / 2 * salinim + isk.en / 2 + iskeletler[diger].en / 2 + 4;
-    const guvenli = rakipX - yon * bosluk;
-    const ayir = yon === 1 ? Math.min(x, guvenli) : Math.max(x, guvenli);
-    x = ara(x, ayir, gec(t, SEK, 1.7));
+  const don = takla && (isk.guc.boy < 76 || yuvarlak);
+  const ucus = don ? gec(t, SEK + 0.07, yuvarlak ? 2.18 : 2.39) : 0;
+  const yat = takla && !don ? vurgu(t, SEK, 2.1, 2.82) : 0;
+  const carp = gec(an, 1.16, VUR) * (1 - gec(t, ayril, kafaKafaya ? 1.88 : 1.84));
+  const hazir = vurgu(an, 0.08, kosBas, atil ? 1.05 : 1.28);
+  const hamleIt = (atil || celme) ? Math.sin(Math.PI * kos) : 0;
+  const yaylan = atil ? vurgu(an, kosBas, kosBas + 0.19, 1.3) : 0;
+  const havalan = yenildi || (es && (atil || celme)) ? yay(air) : 0;
+  const sallan = vurgu(t, SEK, 1.85, DURUL) * Math.sin((t - SEK) * (7 + 4 * hafif));
+  const kenar = clamp((Math.abs(son[i]) - 97) / 29, 0, 1);
+  const sendele = kenar * vurgu(t, 2.39, 2.73, ADIM);
+  const vurus = plan.vuruslar[i];
+  const aci = tur + yon * (vurus.aci * carp - (atil ? 0.26 : 0.12) * hazir +
+    (atil ? 0.22 : 0.10) * hamleIt - (yenildi ? 0.34 : es ? 0.20 : 0.09) * sallan -
+    yat * 1.46 - ucus * TAM_TUR - sendele * 0.15);
+  const sx = 1 + (vurus.sx - 1) * carp + hazir * (atil ? 0.19 : 0.17) - yaylan * 0.15;
+  const sy = 1 + (vurus.sy - 1) * carp - hazir * (atil ? 0.22 : 0.24) + yaylan * 0.18;
+  const sicra = havalan * (yenildi ? 19 + hafif * 23 : tekme ? 14 : 9);
+  const kat = Math.max(havalan * (yenildi ? 0.92 : 0.49), yat, Math.sin(Math.PI * ucus));
+  const cok = hazir * (celme ? 14 : atil ? 9 : 13) + vurus.cok * carp;
+  const kalk = sicra + vurus.kalk * carp + yaylan * (5 + 12 * hafif);
+  const etap = an < kosBas ? [bas[i], geri[i], geriGit, 0.75]
+    : t <= SEK ? [geri[i], temas[i], kos, atil ? 1.06 : 0.68]
+    : t < ayril ? [temas[i], temas[i] + plan.itis, gec(t, SEK, ayril), 0.35]
+    : t < sekBit ? [temas[i] + plan.itis, sekis[i], uc, 0.95] : [sekis[i], son[i], dur, 0.72];
+  const x = ara(etap[0], etap[1], etap[2]);
+  const ayaklar = isk.kalcalar.map((_, j) => adimAyagi(isk, j, yon, ...etap));
+  if (celme) {
+    const ayak = ayaklar[yon > 0 ? 1 : 0];
+    const uzat = carp * (tekme ? 1 : 0.94);
+    ayak.x += yon * isk.bacakBoy * 0.94 * uzat;
+    ayak.y -= 10 * uzat;
   }
-  const ayaklar = isk.kalcalar.map((_, j) => t < SEK
-    ? adimAyagi(isk, j, yon, bas[i], temas[i], gel)
-    : adimAyagi(isk, j, yon, temas[i], son[i], uc));
   if (sendele > 0) {
-    const topuk = ayaklar[0];
+    const topuk = ayaklar[yon > 0 ? 0 : 1];
     const kalkis = isk.ayakBoy * 0.53 * sendele;
-    topuk.x += yon * (isk.ayakBoy - Math.sqrt(isk.ayakBoy * isk.ayakBoy - kalkis * kalkis));
+    topuk.x += yon * (isk.ayakBoy - Math.sqrt(isk.ayakBoy ** 2 - kalkis ** 2));
     topuk.y -= kalkis;
     topuk.ucY = kalkis;
   }
-  if (celme) {
-    const ayak = ayaklar[1];
-    ayak.x += yon * isk.bacakBoy * 0.56 * temasAn;
-    ayak.y -= 9 * temasAn;
-  }
+  const bakis = goz(yon, [1, 1], (yenildi || tekme) && havalan > 0.38
+    ? (olay === 'blok' ? 'carpi' : 'saskin') : 'acik');
   return poz(isk, x, yon, {
-    aci: aci - yon * sendele * 0.11, sx, sy, kalk, cok: hazir * (celme ? 7 : 3) + ezil * 6,
-    kat: Math.max(ucan, yat, Math.sin(Math.PI * ucus)),
-    ayaklar, bakis: goz(yon, [1, 1], sersem > 0.47 ? (olay === 'blok' ? 'carpi' : 'saskin') : 'acik'),
-    hal: sendele > 0.18 ? 'denge' : yenildi && t >= SEK ? (takla ? 'devril' : 'sersem')
-      : kazandi && t >= VUR ? hamle[i] : t < VUR ? 'hazirlan' : 'toparlan',
+    aci, sx, sy, kalk, cok, kat, ayaklar, bakis,
+    hal: sendele > 0.18 ? 'denge' : t < VUR ? 'hazirlan' : yenildi ? (takla ? 'devril' : 'sersem') : hamle[i],
   });
 }
 
 function donusFarki(plan, i, isk) {
-  return plan.olay === 'celme' && plan.galip === 1 - i && (isk.guc.boy < 76 || isk.guc.yuvarlak >= 74)
+  return plan.olay === 'celme' && !plan.es && plan.galip === 1 - i && (isk.guc.boy < 76 || isk.guc.yuvarlak >= 74)
     ? (i ? 1 : -1) * TAM_TUR : 0;
 }
 
@@ -234,10 +271,13 @@ function finalPozu(isk, x, yon, t, galip, tur, sayfa, yonDis) {
     const yerde = durus(isk, i, x, yon);
     return { x: ara(yerde.x, yonDis * (SAYFA - isk.ayakBoy), havalan), y: 0 };
   });
+  const yatAci = yonDis * (isk.en > isk.boy * 1.65 ? Math.PI : Math.PI / 2);
+  const aci = tur + yatAci * yat;
+  const sx = 1 - 0.14 * ezil, sy = 1 + 0.16 * ezil;
   return poz(isk, ara(x, disX, havalan), yon, {
-    aci: tur + yonDis * Math.PI / 2 * yat, zemin: MASA * inis * inis,
-    cok: yat * Math.max(0, taban(isk) - isk.en / 2), kalk: 9 * vurgu(t, cikis, cikis + 0.46, cikis + 1.17), kat: gec(t, cikis, cikis + 0.36),
-    sx: 1 - 0.14 * ezil, sy: 1 + 0.16 * ezil, ayaklar,
+    aci, zemin: MASA * inis * inis,
+    cok: yat * (taban(isk) - yarilar(isk, aci, sx, sy).y), kalk: 9 * vurgu(t, cikis, cikis + 0.46, cikis + 1.17), kat: gec(t, cikis, cikis + 0.36),
+    sx, sy, ayaklar,
     bakis: goz(yon * (1 - havalan), [1, 1], inis >= 1 ? 'carpi' : havalan > 0.38 ? 'saskin' : 'acik'),
     hal: inis >= 1 ? 'yatik' : 'dusuyor',
   });
@@ -245,7 +285,7 @@ function finalPozu(isk, x, yon, t, galip, tur, sayfa, yonDis) {
 
 function kamera(pozlar, iskeletler, yakin) {
   const noktalar = pozlar.flatMap((p, i) => {
-    const yari = yarilar(iskeletler[i], p.aci * p.yon, p.sx, p.sy);
+    const yari = yarilar(iskeletler[i], p.aci, p.sx, p.sy);
     return [
       { x: p.x - yari.x, y: p.y - yari.y }, { x: p.x + yari.x, y: p.y + yari.y },
       ...p.bacak.flatMap(({ diz, bilek, uc }) => [diz, bilek, uc]),
@@ -289,8 +329,8 @@ export function raundKur(raunt, iskA, iskB) {
     if (s < zaman) {
       const { plan, tur: acilar } = planlar[i];
       const yerel = s - i * ADIM;
-      pozlar = iskeletler.map((_, j) => adimPozu(plan, iskeletler, j, yerel, acilar[j]));
-      if (plan.olay !== 'bakisma') yakin = vurgu(yerel, 1.02, VUR, 2.02);
+      pozlar = iskeletler.map((isk, j) => adimPozu(plan, isk, j, yerel, acilar[j]));
+      if (plan.olay !== 'bakisma') yakin = gec(yerel, 1.02, VUR) * (1 - gec(yerel, SEK, 2.02));
     } else {
       const yerel = s - zaman;
       pozlar = iskeletler.map((isk, j) => raunt.kazanan

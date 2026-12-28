@@ -4,9 +4,9 @@ import { adTak } from './ad.js';
 import { iskelet } from './iskelet.js';
 import { dogus, DOGUS_SURE, bekle, raundKur } from './koreografi.js';
 import { KADRO, resimKopyala } from './kadro.js';
-import { karakterSpriteHazirla } from './pastel.js';
+import { karakterSpriteHazirla, pastelArayuzLekeleriKur, pastelBellegiUnut } from './pastel.js';
 import { cizimKur } from './cizim.js';
-import { sahneKur, karakterCiz } from './sahne.js';
+import { sahneKur, karakterCiz, hamlePozuCiz, sahneBellegiUnut, dunyaPastelHazirla } from './sahne.js';
 import { posterUret } from './poster.js';
 
 const HAMLE_AD = {
@@ -67,6 +67,36 @@ function karakterDerle({ resim, kadroId = null, degisti = true, kadro = null }) 
   };
 }
 
+/**
+ * Elle çizilmiş çentik (çizik) skoru: 0 -> soluk boş çizgi, 1 -> bir kırmızı çizik, 2 -> iki çizik.
+ */
+function centikBas(el, sayi) {
+  const n = Math.max(0, Math.min(2, sayi | 0));
+  const cizik1 = n >= 1
+    ? '<path d="M11 4 L8 22" stroke="#e24640" stroke-width="3.6" stroke-linecap="round"/>'
+    : '<path d="M11 6 L9 20" stroke="#1e1b18" stroke-opacity="0.16" stroke-width="2.4" stroke-dasharray="3 4" stroke-linecap="round"/>';
+  const cizik2 = n >= 2
+    ? '<path d="M23 3 L20 22" stroke="#e24640" stroke-width="3.6" stroke-linecap="round"/>'
+    : '<path d="M23 6 L21 20" stroke="#1e1b18" stroke-opacity="0.16" stroke-width="2.4" stroke-dasharray="3 4" stroke-linecap="round"/>';
+  el.innerHTML = `<svg viewBox="0 0 32 26" aria-hidden="true">${cizik1}${cizik2}</svg>`;
+  el.setAttribute('aria-label', `${n} puan`);
+}
+
+function belirleyiciSebepBul(sonuc) {
+  const adimlar = sonuc?.adimlar ?? [];
+  if (adimlar.length === 0) return '';
+  let secilen = adimlar[adimlar.length - 1];
+  for (const ad of adimlar) {
+    if (ad.kazanan === sonuc.kazanan && (ad.itis ?? 0) >= (secilen.itis ?? 0)) {
+      secilen = ad;
+    }
+  }
+  return secilen?.sebep || '';
+}
+
+// ==================== PASTEL ARAYÜZ LEKELERİNİ BİR KEZ ÜRET ====================
+pastelArayuzLekeleriKur();
+
 // ==================== DOM BAĞLANTILARI ====================
 const appEl = document.getElementById('uygulama');
 const ekranlar = {
@@ -76,7 +106,6 @@ const ekranlar = {
   tanisma: document.getElementById('ekran-tanisma'),
   hamle: document.getElementById('ekran-hamle'),
   dovus: document.getElementById('ekran-dovus'),
-  raunt: document.getElementById('ekran-raunt'),
   poster: document.getElementById('ekran-poster'),
 };
 
@@ -100,6 +129,8 @@ const btnTanismaDevam = document.getElementById('btn-tanisma-devam');
 const hamleRaunt = document.getElementById('hamle-raunt');
 const hamleKim = document.getElementById('hamle-kim');
 const hamleIpucu = document.getElementById('hamle-ipucu');
+const hamleKarakterTuval = document.getElementById('hamle-karakter-tuval');
+const hamlePozTuvalleri = Array.from(document.querySelectorAll('.hamle-poz-tuval'));
 const yuvaDugmeleri = [0, 1, 2].map((i) => document.getElementById(`yuva-${i}`));
 const btnHamleGeri = document.getElementById('btn-hamle-geri');
 const hamleKartlari = Array.from(document.querySelectorAll('.hamle-kart'));
@@ -116,13 +147,9 @@ const kartA = document.getElementById('kart-a');
 const kartB = document.getElementById('kart-b');
 const kartSebep = document.getElementById('kart-sebep');
 
-const rauntEtiket = document.getElementById('raunt-etiket');
+const rauntKatman = document.getElementById('raunt-katman');
 const rauntBaslik = document.getElementById('raunt-baslik');
 const rauntSebep = document.getElementById('raunt-sebep');
-const rauntAdA = document.getElementById('raunt-ad-a');
-const rauntAdB = document.getElementById('raunt-ad-b');
-const rauntSayiA = document.getElementById('raunt-sayi-a');
-const rauntSayiB = document.getElementById('raunt-sayi-b');
 const rauntEkNot = document.getElementById('raunt-ek-not');
 const btnRauntDevam = document.getElementById('btn-raunt-devam');
 
@@ -136,7 +163,7 @@ const btnBirDaha = document.getElementById('btn-bir-daha');
 const hiz = hizOku();
 const durum = {
   ekran: 'giris',
-  mod: 'tek', // 'tek' | 'iki'
+  mod: 'tek',
   rauntNo: 1,
   skor: { a: 0, b: 0 },
   a: null,
@@ -158,6 +185,7 @@ let rauntSonrasi = null;
 let hamleTaraf = 'a';
 let secilenHamleler = [];
 let sonPosterBlob = null;
+let sonSahneKaresi = null;
 
 const tanismaSahne = sahneKur(tanismaTuval);
 const dovusSahne = sahneKur(dovusTuval);
@@ -180,18 +208,12 @@ function ekranAc(ad) {
   donguDurdur();
   durum.ekran = ad;
   appEl.dataset.ekran = ad;
+  // 'raunt' sahne üstü katman olduğu için 'dovus' ekranı açık kalır
+  const gorunen = ad === 'raunt' ? 'dovus' : ad;
   for (const [k, el] of Object.entries(ekranlar)) {
-    el.hidden = k !== ad;
+    el.hidden = k !== gorunen;
   }
-}
-
-function puanNoktalariBas(el, sayi) {
-  el.innerHTML = '';
-  for (let i = 0; i < 2; i++) {
-    const s = document.createElement('span');
-    s.className = 'puan-nokta' + (i < sayi ? ' dolu' : '');
-    el.appendChild(s);
-  }
+  rauntKatman.hidden = ad !== 'raunt';
 }
 
 // ==================== 1. GİRİŞ CANLI KARALAMA ====================
@@ -201,8 +223,8 @@ function girisBaslat() {
   const sec = KADRO[Math.floor(Math.random() * KADRO.length)];
   girisMaskot = karakterDerle({ resim: sec.resim, kadroId: sec.id, degisti: false, kadro: sec });
 
-  const ctx = girisTuval.getContext('2d');
-  let bas = performance.now();
+  const ctx = girisTuval.getContext('2d', { willReadFrequently: true });
+  const bas = performance.now();
 
   function cizKare(simdi) {
     const rect = girisTuval.getBoundingClientRect();
@@ -221,9 +243,8 @@ function girisBaslat() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    // Defter üstü zemin çizgisi
-    const zeminY = h * 0.78;
-    const olcek = Math.min(w, h) / 170;
+    const zeminY = h * 0.8;
+    const olcek = Math.min(w, h) / 165;
 
     ctx.strokeStyle = '#1e1b18';
     ctx.lineWidth = 2.6;
@@ -276,7 +297,6 @@ function macBaslat(mod) {
   cizimSonrasi = (sonucA) => {
     durum.a = karakterDerle(sonucA);
     if (durum.mod === 'tek') {
-      // Oyuncunun seçtiği hazır karakterle aynı olmayan rastgele rakip seç
       const adaylar = KADRO.filter((k) => k.id !== durum.a.kadroId);
       const rakipKadro = adaylar[Math.floor(Math.random() * adaylar.length)] ?? KADRO[0];
       durum.b = karakterDerle({
@@ -356,7 +376,7 @@ btnTanismaDevam.addEventListener('click', () => {
   }
 });
 
-// ==================== 5. HAMLE SEÇİMİ ====================
+// ==================== 5. HAMLE SEÇİMİ (yaşayan karakter + 3 poz) ====================
 function hamleYuvalariniGuncelle() {
   for (let i = 0; i < 3; i++) {
     const h = secilenHamleler[i];
@@ -374,13 +394,19 @@ function hamleYuvalariniGuncelle() {
   }
 }
 
+function hamlePozlariniCiz(kisi) {
+  for (const t of hamlePozTuvalleri) {
+    hamlePozuCiz(t, kisi, t.dataset.poz);
+  }
+}
+
 function hamleSecimiAc(taraf) {
   hamleTaraf = taraf;
   secilenHamleler = [];
   ekranAc('hamle');
 
-  hamleRaunt.textContent = `${durum.rauntNo}. Raunt (${durum.skor.a} - ${durum.skor.b})`;
   const kisi = taraf === 'a' ? durum.a : durum.b;
+  hamleRaunt.textContent = `${durum.rauntNo}. Raunt · ${durum.skor.a} - ${durum.skor.b}`;
   hamleKim.textContent =
     durum.mod === 'tek'
       ? `${kisi.ad} — 3 hamleni seç`
@@ -394,6 +420,48 @@ function hamleSecimiAc(taraf) {
   }
 
   hamleYuvalariniGuncelle();
+
+  // 3 hamle düğmesindeki poz çizimlerini seçen oyuncunun kendi karakteriyle çiz
+  requestAnimationFrame(() => hamlePozlariniCiz(kisi));
+
+  // Üstte seçen oyuncunun kendi karakteri yaşasın
+  const ctx = hamleKarakterTuval.getContext('2d', { willReadFrequently: true });
+  const bas = performance.now();
+  function canliKare(simdi) {
+    const rect = hamleKarakterTuval.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width || 120));
+    const h = Math.max(1, Math.round(rect.height || 120));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (hamleKarakterTuval.width !== Math.round(w * dpr) || hamleKarakterTuval.height !== Math.round(h * dpr)) {
+      hamleKarakterTuval.width = Math.round(w * dpr);
+      hamleKarakterTuval.height = Math.round(h * dpr);
+    }
+    const t = AZ_HAREKET() ? 0 : ((simdi - bas) / 1000) * hiz;
+    const poz = bekle(kisi.isk, 0, 1, t, kisi.huy);
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const zeminY = h * 0.84;
+    const olcek = Math.min(w, h) / 145;
+    ctx.strokeStyle = 'rgba(30, 27, 24, 0.35)';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.16, zeminY);
+    ctx.quadraticCurveTo(w * 0.5, zeminY + 2, w * 0.84, zeminY - 1);
+    ctx.stroke();
+
+    ctx.translate(w * 0.5, zeminY);
+    ctx.scale(olcek, olcek);
+    karakterCiz(ctx, kisi.sprite, kisi.isk, poz, kisi.huy);
+    ctx.restore();
+
+    if (durum.ekran === 'hamle') {
+      aktifRaf = requestAnimationFrame(canliKare);
+    }
+  }
+  aktifRaf = requestAnimationFrame(canliKare);
 }
 
 for (const kart of hamleKartlari) {
@@ -444,10 +512,11 @@ function dovusBaslat() {
 
   hudAdA.textContent = durum.a.ad;
   hudAdB.textContent = durum.b.ad;
-  puanNoktalariBas(hudPuanA, durum.skor.a);
-  puanNoktalariBas(hudPuanB, durum.skor.b);
+  centikBas(hudPuanA, durum.skor.a);
+  centikBas(hudPuanB, durum.skor.b);
   hudRaunt.textContent = `${durum.rauntNo}. Raunt`;
   kartAlani.hidden = true;
+  kartSebep.hidden = true;
 
   const sonuc = raunt(durum.a.guc, durum.b.guc, durum.hamA, durum.hamB);
   durum.sonRaunt = sonuc;
@@ -467,33 +536,42 @@ function dovusBaslat() {
 
     while (olayIdx < olaylar.length && (olaylar[olayIdx].t ?? 0) <= durum.dovusT) {
       const ol = olaylar[olayIdx++];
+      const adim = typeof ol.adim === 'number' ? sonuc.adimlar[ol.adim] : ol.adim;
+
       if (ol.tur === 'kart') {
-        const adim = typeof ol.adim === 'number' ? sonuc.adimlar[ol.adim] : ol.adim;
         if (adim) {
           kartA.textContent = HAMLE_AD[adim.a] ?? adim.a;
           kartB.textContent = HAMLE_AD[adim.b] ?? adim.b;
-          kartA.classList.toggle('kazandi', adim.kazanan === 'a');
-          kartB.classList.toggle('kazandi', adim.kazanan === 'b');
-          kartSebep.textContent = adim.sebep || '';
-          kartSebep.hidden = !adim.sebep;
+          kartA.classList.remove('kazandi', 'yenildi');
+          kartB.classList.remove('kazandi', 'yenildi');
+          kartSebep.hidden = true;
           kartAlani.hidden = false;
         }
       } else {
+        // Vuruş / bakışma anında kazanan hamleyi vurgula ve sebep yazısını göster (okunacak kadar kalır!)
+        if (['carpma', 'celme', 'blok', 'bakisma'].includes(ol.tur) && adim) {
+          kartA.classList.toggle('kazandi', adim.kazanan === 'a');
+          kartA.classList.toggle('yenildi', adim.kazanan === 'b');
+          kartB.classList.toggle('kazandi', adim.kazanan === 'b');
+          kartB.classList.toggle('yenildi', adim.kazanan === 'a');
+          if (adim.sebep) {
+            kartSebep.textContent = adim.sebep;
+            kartSebep.hidden = false;
+          }
+        }
         dovusSahne.olayEkle(ol);
       }
     }
 
     const t = Math.min(durum.dovusT, durum.dovusSure);
     const frame = kor.an(t);
-    dovusSahne.ciz(
-      {
-        a: { sprite: durum.a.sprite, isk: durum.a.isk, poz: frame.a, huy: durum.a.huy },
-        b: { sprite: durum.b.sprite, isk: durum.b.isk, poz: frame.b, huy: durum.b.huy },
-        kamera: frame.kamera,
-        yaprak: frame.yaprak,
-      },
-      gercekDt * hiz,
-    );
+    sonSahneKaresi = {
+      a: { sprite: durum.a.sprite, isk: durum.a.isk, poz: frame.a, huy: durum.a.huy },
+      b: { sprite: durum.b.sprite, isk: durum.b.isk, poz: frame.b, huy: durum.b.huy },
+      kamera: frame.kamera,
+      yaprak: frame.yaprak,
+    };
+    dovusSahne.ciz(sonSahneKaresi, gercekDt * hiz);
 
     if (durum.dovusT >= durum.dovusSure + 0.45) {
       rauntBitir(sonuc);
@@ -506,7 +584,7 @@ function dovusBaslat() {
   aktifRaf = requestAnimationFrame(kare);
 }
 
-// ==================== 7. RAUNT SONU & EK ÇİZGİ ====================
+// ==================== 7. SAHNE ÜSTÜNDE RAUNT SONU & EK ÇİZGİ ====================
 function rauntBitir(sonuc) {
   if (sonuc.kazanan === 'a') durum.skor.a += 1;
   else if (sonuc.kazanan === 'b') durum.skor.b += 1;
@@ -515,26 +593,31 @@ function rauntBitir(sonuc) {
     no: durum.rauntNo,
     kazanan: sonuc.kazanan,
     bitis: sonuc.bitis,
+    sebep: belirleyiciSebepBul(sonuc),
   });
 
-  // İki raunt alan olunca maç biter ve afiş açılır
   if (durum.skor.a >= 2 || durum.skor.b >= 2) {
     durum.kazanan = durum.skor.a >= 2 ? 'a' : 'b';
     posterAc();
     return;
   }
 
+  // Sahnede kal: kaybeden masada yatarken üstte el yazısı sonuç + çentik skor!
   ekranAc('raunt');
-  rauntEtiket.textContent = `${durum.rauntNo}. Raunt bitti`;
-  rauntAdA.textContent = durum.a.ad;
-  rauntAdB.textContent = durum.b.ad;
-  rauntSayiA.textContent = String(durum.skor.a);
-  rauntSayiB.textContent = String(durum.skor.b);
+  kartAlani.hidden = true;
+  centikBas(hudPuanA, durum.skor.a);
+  centikBas(hudPuanB, durum.skor.b);
+
+  if (sonSahneKaresi) {
+    dovusSahne.boyutla();
+    dovusSahne.ciz(sonSahneKaresi, 0);
+  }
+
   rauntEkNot.hidden = true;
 
   if (!sonuc.kazanan) {
     rauntBaslik.textContent = 'Berabere!';
-    rauntSebep.textContent = 'İkisi de yıkılmadı, raunt tekrar oynanır.';
+    rauntSebep.textContent = 'İkisi de yıkılmadı, tekrar kapışalım.';
     btnRauntDevam.textContent = 'Tekrar hamle seç';
     rauntSonrasi = () => {
       if (durum.mod === 'iki') {
@@ -553,13 +636,12 @@ function rauntBitir(sonuc) {
   rauntBaslik.textContent = `${kaz.ad} raundu aldı!`;
   rauntSebep.textContent =
     sonuc.bitis === 'dustu'
-      ? `${kay.ad} defterden masaya yuvarlandı.`
+      ? `${kay.ad} masaya yuvarlandı!`
       : `Sayfa çevrildi, ${kay.ad} süpürüldü!`;
 
   durum.rauntNo += 1;
 
   if (durum.mod === 'tek' && kayTaraf === 'b') {
-    // Bot kaybetti: kadrodaki hazır ek çizgiyi uygula
     const ekCizgi = durum.b.ekler[durum.b.ekSayac % Math.max(1, durum.b.ekler.length)];
     if (ekCizgi) {
       const yeniResim = resimKopyala(durum.b.resim);
@@ -581,7 +663,6 @@ function rauntBitir(sonuc) {
     return;
   }
 
-  // İnsan oyuncu kaybetti: çizimine bir çizgi ekler
   rauntEkNot.textContent = `${kay.ad} geri dönmek için bir çizgi ekleyecek.`;
   rauntEkNot.hidden = false;
   btnRauntDevam.textContent = 'Bir çizgi ekle';
@@ -637,14 +718,13 @@ async function posterAc() {
     a: durum.a,
     b: durum.b,
     skor: durum.skor,
-    rauntlar: durum.rauntGecmisi,
+    rauntlar: durum.rauntGecmisi.filter((r) => r.kazanan),
   });
 
   posterResim.src = dataUrl;
   btnIndir.href = dataUrl;
   sonPosterBlob = await blobPromise;
 
-  // Paylaşım desteği kontrolü (HTTPS mobil tarayıcılarda çalışır; yerel http'de indirme + basılı tut)
   let paylasVar = false;
   if (sonPosterBlob && typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
     try {
@@ -668,7 +748,7 @@ btnPaylas.addEventListener('click', async () => {
       files: [dosya],
     });
   } catch {
-    // Kullanıcı iptal etti
+    // İptal edildi
   }
 });
 
@@ -678,10 +758,31 @@ btnBirDaha.addEventListener('click', () => {
 
 window.addEventListener('resize', () => {
   if (durum.ekran === 'tanisma') tanismaSahne.boyutla();
-  if (durum.ekran === 'dovus') dovusSahne.boyutla();
+  if (durum.ekran === 'dovus' || durum.ekran === 'raunt') {
+    dovusSahne.boyutla();
+    if (durum.ekran === 'raunt' && sonSahneKaresi) dovusSahne.ciz(sonSahneKaresi, 0);
+  }
+  if (durum.ekran === 'hamle') {
+    const kisi = hamleTaraf === 'a' ? durum.a : durum.b;
+    if (kisi) hamlePozlariniCiz(kisi);
+  }
 });
 
-// Hata ayıklama ve test erişimi
+// Telefon grafik belleğini boşaltırsa önceden boyanmış her şey silinir: geri gelince yeniden boya.
+let bellekZamanlayici = null;
+window.addEventListener('contextrestored', () => {
+  clearTimeout(bellekZamanlayici);
+  bellekZamanlayici = setTimeout(() => {
+    pastelBellegiUnut();
+    sahneBellegiUnut();
+    for (const k of new Set([girisMaskot, durum.a, durum.b, sonSahneKaresi?.a, sonSahneKaresi?.b])) {
+      if (k?.resim) k.sprite = karakterSpriteHazirla(k.resim, k.isk);
+      else if (k?.sprite) k.sprite = karakterSpriteHazirla(k.sprite.resim, k.isk);
+    }
+    window.dispatchEvent(new Event('resize'));
+  }, 60);
+}, true);
+
 window.__oyun = {
   get ekran() { return durum.ekran; },
   get mod() { return durum.mod; },
@@ -698,5 +799,6 @@ window.__oyun = {
   get rauntGecmisi() { return [...durum.rauntGecmisi]; },
 };
 
-// Başlat
 girisBaslat();
+// Sahne dokusu ağırdır: dövüşün ilk karesini bekletmesin diye girişte hazırlanır.
+setTimeout(dunyaPastelHazirla, 500);

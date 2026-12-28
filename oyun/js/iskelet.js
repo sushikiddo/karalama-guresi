@@ -1,3 +1,4 @@
+import { dolgu } from './boya.js';
 import { disKabuk, KALEM, olcu, ozellikler } from './sekil.js';
 
 const sinirla = (x, min, max) => Math.min(max, Math.max(min, x));
@@ -141,8 +142,32 @@ function analyzeScribble(cizgiler, kalinlik) {
     kalcalar[0].x -= kalinlik * 0.22;
     kalcalar[1].x += kalinlik * 0.22;
   }
-  const bacakBoy = sinirla(boy * 0.52, 15, 29);
+  const bacakBoy = sinirla(boy * 0.52, 23, 31);
   return { en, boy, kalcalar, gozler: seatEyes(yuzey, en, boy), bacakBoy, ayakBoy: bacakBoy * 0.3 };
+}
+
+function boyaParcasi(alan, n, izler, kaymalar, olcek, cx, cy) {
+  if (!alan) return { x: 0, y: 0 };
+  const { x0, y0, hucre, en, boy, maske } = alan;
+  const deger = (x, y) => x >= 0 && x < en && y >= 0 && y < boy && maske[y * en + x] !== 0;
+  const puanlar = new Map();
+  const r = Math.max(1, Math.ceil(KALEM / (2 * hucre)));
+  for (let i = 0; i < n && i < izler.length; i++) {
+    const k = kaymalar[i], anahtar = k.x + ':' + k.y;
+    const puan = puanlar.get(anahtar) ?? { k, adet: 0 };
+    for (const [x, y] of izler[i]) {
+      const u = Math.floor((cx + x / olcek - x0) / hucre);
+      const v = Math.floor((cy + y / olcek - y0) / hucre);
+      const komsu = [deger(u - r, v), deger(u + r, v), deger(u, v - r), deger(u, v + r)];
+      if (komsu.some(Boolean) && !komsu.every(Boolean)) puan.adet++;
+    }
+    puanlar.set(anahtar, puan);
+  }
+  let secilen = { k: { x: 0, y: 0 }, adet: 0 };
+  for (const puan of puanlar.values()) {
+    if (puan.adet > secilen.adet) secilen = puan;
+  }
+  return secilen.k;
 }
 
 export function iskelet(resim) {
@@ -153,13 +178,18 @@ export function iskelet(resim) {
   const kaymalar = gatherParts(dolu.length ? dolu : [[[0, 0]]], kalinlik);
   let i = 0;
   const geriye = duz.map((s) => s.length ? kaymalar[i++] : { x: 0, y: 0 });
+  const boyalar = resim.boyalar ?? [];
+  const izler = boyalar.length ? duz.map((s) => drawingSurface(s.length ? [s] : [], kalinlik).iz) : [];
   const toplu = duz.map((s, j) => s.map(([x, y]) => [x - geriye[j].x, y - geriye[j].y]));
   const merkez = olcu({ cizgiler: toplu });
   const cizgiler = toplu.map((s) => s.map(([x, y]) => [x - merkez.cx, y - merkez.cy]));
+  // Kayma, ilk çizim merkezinden toplanmış gövde uzayına uygulanan ötelemedir.
+  const ileri = geriye.map(({ x, y }) => ({ x: -x - merkez.cx, y: -y - merkez.cy }));
+  const boyaKaymalar = boyalar.map(({ n }, j) => boyaParcasi(dolgu(resim, j), n, izler, ileri, olcek, cx, cy));
   const anatomi = analyzeScribble(cizgiler.some((s) => s.length) ? cizgiler.filter((s) => s.length) : [[[0, 0]]], kalinlik);
   return {
     ...anatomi, S, olcek, kalinlik, cizgiler, disHat: disKabuk(cizgiler.flat()),
-    kaydirmalar: geriye.map(({ x, y }) => ({ x: -x - merkez.cx, y: -y - merkez.cy })),
+    kaymalar: ileri, boyaKaymalar,
     cx: cx + merkez.cx / olcek, cy: cy + merkez.cy / olcek, guc: ozellikler(resim),
   };
 }

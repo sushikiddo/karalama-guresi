@@ -36,7 +36,14 @@ window.serit=async([ad1,ad2,ha,hb],adim)=>{
     x.drawImage(t2,(i%n)*W,Math.floor(i/n)*H,W,H); x.fillStyle='#000'; x.font='16px sans-serif'; x.fillText(m+t.toFixed(2),(i%n)*W+6,Math.floor(i/n)*H+18);
   });
   t2.remove(); return c.toDataURL('image/jpeg',.8);
-}; window.hazir=true;</script>`;
+};
+// Telefon boyutunda (390x844, 2x) bir dövüşün kare çizim süreleri (ms)
+window.sure=async()=>{ const kur=i=>{const resim=KADRO[i].resim,isk=iskelet(resim);return {isk,sprite:karakterSpriteHazirla(resim,isk),huy:'kizgin'}};
+  const A=kur(1),B=kur(4),k=raundKur(raunt(A.isk.guc,B.isk.guc,['atil','celme','dur'],['celme','atil','dur']),A.isk,B.isk);
+  const t2=document.createElement('canvas');t2.style.cssText='position:fixed;left:0;top:0;width:390px;height:844px';document.body.append(t2);const s=sahneKur(t2);s.boyutla();
+  const o=[];let t=0,son=await new Promise(requestAnimationFrame);while(t<k.sure){const b=performance.now();const p=k.an(t);s.ciz({a:{...A,poz:p.a},b:{...B,poz:p.b},kamera:p.kamera,yaprak:p.yaprak},.016);o.push([performance.now()-b,0]);const n=await new Promise(requestAnimationFrame);o.at(-1)[1]=n-son;son=n;t+=.033}
+  t2.remove();const q=(i,u)=>o.map(x=>x[i]).sort((a,b)=>a-b)[Math.floor(o.length*u)].toFixed(1);return 'çizim ort/p95/en çok '+[.5,.95,.999].map(u=>q(0,u))+' ms, kare aralığı '+[.5,.95,.999].map(u=>q(1,u))+' ms';};
+window.hazir=true;</script>`;
 const kok = path.resolve('oyun');
 const tur = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
 const server = http.createServer((q, r) => {
@@ -67,6 +74,12 @@ try {
   await gonder('Runtime.enable');
   await gonder('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/serit` });
   for (let i = 0; i < 60 && !(await js('window.hazir===true')); i++) await new Promise((r) => setTimeout(r, 100));
+  await gonder('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  console.log('tam hız:', await js('sure()'));
+  await gonder('Emulation.setCPUThrottlingRate', { rate: 4 });
+  console.log('işlemci 4 kat yavaş:', await js('sure()'));
+  await gonder('Emulation.setCPUThrottlingRate', { rate: 1 });
+  await gonder('Emulation.clearDeviceMetricsOverride');
   for (const m of MAC) {
     const veri = await js(`serit(${JSON.stringify(m)},0.2)`);
     if (veri) { fs.writeFileSync(`ekran/serit-${m[0]}-${m[1]}.jpg`, Buffer.from(veri.split(',')[1], 'base64')); console.log(m[0], m[1]); }

@@ -30,7 +30,7 @@
 
       <header class="cizim-ust">
         <div class="cizim-baslik-grubu">
-          <span id="cizim-kim" class="etiket-kagit">1. Oyuncu</span>
+          <span id="cizim-kim" class="kagit-yazi-baslik">1. Oyuncu</span>
           <div id="murekkep-kutu" class="murekkep-kutu" role="status" aria-live="polite" aria-label="Kalan mürekkep">
             <svg class="kalem-simge" viewBox="0 0 112 24" aria-hidden="true">
               <path class="kalem-uc" d="M4 12 L18 6 L18 18 Z" />
@@ -48,66 +48,74 @@
       <div id="cizim-uyari" class="uyari-balon" role="status" aria-live="polite" hidden></div>
 
       <footer class="cizim-alt">
-        <div class="arac-grubu" role="toolbar" aria-label="Çizim araçları">
-          <button id="btn-kalem" class="arac-dugme secili" type="button" aria-pressed="true" aria-label="Siyah kalem">
-            <svg viewBox="0 0 28 28" aria-hidden="true">
-              <path d="M5 23 L8 15 L19 4 L24 9 L13 20 Z M17 6 L22 11 M5 23 L10 21" />
-            </svg>
-          </button>
-          <div id="boya-paleti" class="boya-paleti" role="group" aria-label="Pastel boyalar">
-            <button class="boya-dugme" type="button" data-renk="kirmizi" aria-pressed="false" aria-label="Kırmızı pastel boya"></button>
-            <button class="boya-dugme" type="button" data-renk="sari" aria-pressed="false" aria-label="Sarı pastel boya"></button>
-            <button class="boya-dugme" type="button" data-renk="mavi" aria-pressed="false" aria-label="Mavi pastel boya"></button>
-            <button class="boya-dugme" type="button" data-renk="yesil" aria-pressed="false" aria-label="Yeşil pastel boya"></button>
-            <button class="boya-dugme" type="button" data-renk="pembe" aria-pressed="false" aria-label="Pembe pastel boya"></button>
-            <button class="boya-dugme" type="button" data-renk="siyah" aria-pressed="false" aria-label="Siyah pastel boya"></button>
+        <div class="islem-satiri">
+          <div class="islem-sol">
+            <button id="btn-geri-al" class="arac-dugme" type="button" aria-label="Geri al" title="Geri al">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M11 8 L5 13 L11 18 M6 13 H17 C21 13 23 15 23 18 C23 21 20 22 17 22 H13" />
+              </svg>
+            </button>
+            <button id="btn-temizle" class="arac-dugme" type="button" aria-label="Temizle" title="Temizle">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M7 9 H21 M10 9 V6 H18 V9 M9 9 L10 22 H18 L19 9 M13 13 V19 M15.5 13 V19" />
+              </svg>
+            </button>
           </div>
+          <button id="btn-hazir-ver" class="dugme dugme-ikincil dugme-kucuk" type="button">Bana bir tane ver</button>
         </div>
 
-        <div class="islem-grubu">
-          <button id="btn-geri-al" class="arac-dugme" type="button" aria-label="Geri al" title="Geri al">
-            <svg viewBox="0 0 28 28" aria-hidden="true">
-              <path d="M11 8 L5 13 L11 18 M6 13 H17 C21 13 23 15 23 18 C23 21 20 22 17 22 H13" />
-            </svg>
+        <div class="kalemlik" role="toolbar" aria-label="Kalem ve pastel boyalar">
+          <button id="btn-kalem" class="kalem-cubuk kalem-cizim secili" type="button" aria-pressed="true" aria-label="Siyah kalem">
+            <span class="cubuk-uc"></span>
+            <span class="cubuk-govde"><span class="cubuk-kagit"></span></span>
           </button>
-          <button id="btn-temizle" class="arac-dugme" type="button" aria-label="Temizle" title="Temizle">
-            <svg viewBox="0 0 28 28" aria-hidden="true">
-              <path d="M7 9 H21 M10 9 V6 H18 V9 M9 9 L10 22 H18 L19 9 M13 13 V19 M15.5 13 V19" />
-            </svg>
-          </button>
-          <button id="btn-hazir-ver" class="dugme dugme-kagit dugme-kucuk" type="button">Bana bir tane ver</button>
+          <div id="boya-paleti" class="boya-paleti" role="group" aria-label="Pastel boyalar">
+            <button class="boya-dugme kalem-cubuk" type="button" data-renk="kirmizi" aria-pressed="false" aria-label="Kırmızı pastel boya">
+              <span class="cubuk-uc"></span><span class="cubuk-govde"><span class="cubuk-kagit"></span></span>
+            </button>
+            <button class="boya-dugme kalem-cubuk" type="button" data-renk="sari" aria-pressed="false" aria-label="Sarı pastel boya">
+              <span class="cubuk-uc"></span><span class="cubuk-govde"><span class="cubuk-kagit"></span></span>
+            </button>
+            <button class="boya-dugme kalem-cubuk" type="button" data-renk="mavi" aria-pressed="false" aria-label="Mavi pastel boya">
+              <span class="cubuk-uc"></span><span class="cubuk-govde"><span class="cubuk-kagit"></span></span>
+            </button>
+            <button class="boya-dugme kalem-cubuk" type="button" data-renk="yesil" aria-pressed="false" aria-label="Yeşil pastel boya">
+              <span class="cubuk-uc"></span><span class="cubuk-govde"><span class="cubuk-kagit"></span></span>
+            </button>
+            <button class="boya-dugme kalem-cubuk" type="button" data-renk="pembe" aria-pressed="false" aria-label="Pembe pastel boya">
+              <span class="cubuk-uc"></span><span class="cubuk-govde"><span class="cubuk-kagit"></span></span>
+            </button>
+            <button class="boya-dugme kalem-cubuk" type="button" data-renk="siyah" aria-pressed="false" aria-label="Siyah pastel boya">
+              <span class="cubuk-uc"></span><span class="cubuk-govde"><span class="cubuk-kagit"></span></span>
+            </button>
+          </div>
         </div>
       </footer>
     </section>
 
-    <!-- 3. PERDE EKRANI -->
+    <!-- 3. PERDE EKRANI (kâğıdın üstüne el yazısı, kart yok) -->
     <section id="ekran-perde" class="ekran ekran-perde" aria-label="Sıra değişimi" hidden>
-      <div class="perde-kagit">
-        <div class="perde-cizim" aria-hidden="true">
-          <svg viewBox="0 0 120 64">
-            <path d="M16 42 Q32 22 50 38 T86 34 Q96 30 104 38" />
-            <path d="M94 27 L105 38 L92 43" />
-            <circle cx="34" cy="22" r="5" />
-            <circle cx="84" cy="20" r="5" />
-          </svg>
-        </div>
+      <div class="perde-ic">
+        <svg class="perde-cizim" viewBox="0 0 140 68" aria-hidden="true">
+          <path d="M16 44 Q42 18 70 38 T122 32" />
+          <path d="M110 22 L124 32 L111 41" />
+        </svg>
         <h2 id="perde-baslik" class="perde-baslik">Cihazı 2. oyuncuya ver</h2>
         <p id="perde-alt" class="perde-alt">Çizimi görmeden sırayı devret</p>
         <button id="btn-perde-tamam" class="dugme dugme-ana" type="button">Ben aldım</button>
       </div>
     </section>
 
-    <!-- 4. TANIŞMA EKRANI -->
+    <!-- 4. TANIŞMA EKRANI (doğrudan gökyüzü/kâğıt üstünde el yazısı, kart ve VS yok) -->
     <section id="ekran-tanisma" class="ekran ekran-tanisma" aria-label="Tanışma" hidden>
       <canvas id="tanisma-tuval" class="sahne-tuval"></canvas>
       <div class="tanisma-katman">
-        <div class="tanisma-kartlar">
+        <div class="tanisma-yazilar">
           <div class="tanisma-kisi tanisma-sol">
             <h2 id="tanisma-ad-a" class="kisi-ad"></h2>
             <p id="tanisma-guc-a" class="kisi-guc"></p>
             <p id="tanisma-not-a" class="kisi-not" hidden></p>
           </div>
-          <span class="vs-damga" aria-hidden="true">vs</span>
           <div class="tanisma-kisi tanisma-sag">
             <h2 id="tanisma-ad-b" class="kisi-ad"></h2>
             <p id="tanisma-guc-b" class="kisi-guc"></p>
@@ -120,41 +128,31 @@
       </div>
     </section>
 
-    <!-- 5. HAMLE SEÇİMİ EKRANI -->
+    <!-- 5. HAMLE SEÇİMİ EKRANI (kendi karakteri yaşar + 3 poz çizimi, üçgen şema yok) -->
     <section id="ekran-hamle" class="ekran ekran-hamle" aria-label="Hamle seçimi" hidden>
       <div class="hamle-ic">
         <header class="hamle-ust">
           <div class="hamle-baslik-grubu">
-            <span id="hamle-raunt" class="etiket-kagit">1. Raunt</span>
+            <span id="hamle-raunt" class="hamle-raunt-yazi">1. Raunt</span>
             <h2 id="hamle-kim" class="hamle-kim">Hamlelerini gizlice seç</h2>
             <p id="hamle-ipucu" class="hamle-ipucu" hidden></p>
           </div>
-          <div class="kural-sema" aria-label="Atıl Çelme'yi, Çelme Dur'u, Dur Atıl'ı yener">
-            <svg viewBox="0 0 180 78" role="img" aria-hidden="true">
-              <text x="90" y="16" text-anchor="middle" class="sema-yazi">Atıl</text>
-              <text x="32" y="68" text-anchor="middle" class="sema-yazi">Dur</text>
-              <text x="148" y="68" text-anchor="middle" class="sema-yazi">Çelme</text>
-              <path class="sema-ok" d="M107 20 Q130 28 140 48" />
-              <path class="sema-ok" d="M133 44 L141 49 L143 40" />
-              <path class="sema-ok" d="M122 65 Q90 73 58 65" />
-              <path class="sema-ok" d="M64 60 L57 65 L64 70" />
-              <path class="sema-ok" d="M40 48 Q50 28 73 20" />
-              <path class="sema-ok" d="M66 17 L74 20 L69 27" />
-            </svg>
+          <div class="hamle-canli-sarici">
+            <canvas id="hamle-karakter-tuval" class="hamle-karakter-tuval" aria-hidden="true"></canvas>
           </div>
         </header>
 
-        <div class="yuva-satiri" aria-label="Seçilen hamleler">
+        <div class="yuva-satiri" aria-label="Seçilen hamle sırası">
           <button id="yuva-0" class="hamle-yuva" type="button" data-yuva="0" aria-label="1. hamle boş">
-            <span class="yuva-no">1</span>
+            <span class="yuva-no">1.</span>
             <span class="yuva-icerik">?</span>
           </button>
           <button id="yuva-1" class="hamle-yuva" type="button" data-yuva="1" aria-label="2. hamle boş">
-            <span class="yuva-no">2</span>
+            <span class="yuva-no">2.</span>
             <span class="yuva-icerik">?</span>
           </button>
           <button id="yuva-2" class="hamle-yuva" type="button" data-yuva="2" aria-label="3. hamle boş">
-            <span class="yuva-no">3</span>
+            <span class="yuva-no">3.</span>
             <span class="yuva-icerik">?</span>
           </button>
           <button id="btn-hamle-geri" class="arac-dugme" type="button" aria-label="Son hamleyi geri al" title="Geri al" disabled>
@@ -166,23 +164,17 @@
 
         <div class="hamle-secenekler" role="group" aria-label="Hamle düğmeleri">
           <button class="hamle-kart" type="button" data-hamle="atil">
-            <svg class="hamle-simge" viewBox="0 0 56 44" aria-hidden="true">
-              <path d="M8 22 H42 M33 11 L46 22 L33 33 M14 14 L22 14 M10 30 L20 30" />
-            </svg>
+            <canvas class="hamle-poz-tuval" data-poz="atil" aria-hidden="true"></canvas>
             <span class="hamle-ad">Atıl</span>
             <span class="hamle-aciklama">Çelme'yi yener</span>
           </button>
           <button class="hamle-kart" type="button" data-hamle="celme">
-            <svg class="hamle-simge" viewBox="0 0 56 44" aria-hidden="true">
-              <path d="M10 32 Q26 36 40 22 Q45 16 42 10 M34 11 L43 9 L45 18 M12 36 H46" />
-            </svg>
+            <canvas class="hamle-poz-tuval" data-poz="celme" aria-hidden="true"></canvas>
             <span class="hamle-ad">Çelme</span>
             <span class="hamle-aciklama">Dur'u yener</span>
           </button>
           <button class="hamle-kart" type="button" data-hamle="dur">
-            <svg class="hamle-simge" viewBox="0 0 56 44" aria-hidden="true">
-              <path d="M28 7 L43 13 V23 C43 32 36 37 28 40 C20 37 13 32 13 23 V13 Z M21 22 H35 M28 16 V29" />
-            </svg>
+            <canvas class="hamle-poz-tuval" data-poz="dur" aria-hidden="true"></canvas>
             <span class="hamle-ad">Dur</span>
             <span class="hamle-aciklama">Atıl'ı yener</span>
           </button>
@@ -194,56 +186,46 @@
       </div>
     </section>
 
-    <!-- 6. DÖVÜŞ EKRANI -->
+    <!-- 6. DÖVÜŞ VE SAHNE ÜSTÜ RAUNT SONU -->
     <section id="ekran-dovus" class="ekran ekran-dovus" aria-label="Dövüş" hidden>
       <canvas id="dovus-tuval" class="sahne-tuval"></canvas>
       <div class="dovus-hud">
         <div class="skor-cubugu">
           <div class="skor-taraf skor-sol">
             <span id="hud-ad-a" class="hud-ad"></span>
-            <span id="hud-puan-a" class="hud-puan" aria-label="1. oyuncu puanı"></span>
+            <span id="hud-puan-a" class="hud-centik" aria-label="1. oyuncu puanı"></span>
           </div>
           <span id="hud-raunt" class="hud-raunt">1. Raunt</span>
           <div class="skor-taraf skor-sag">
-            <span id="hud-puan-b" class="hud-puan" aria-label="2. oyuncu puanı"></span>
+            <span id="hud-puan-b" class="hud-centik" aria-label="2. oyuncu puanı"></span>
             <span id="hud-ad-b" class="hud-ad"></span>
           </div>
         </div>
 
+        <!-- Açılan iki hamle: her biri kendi karakterinin üstünde büyük el yazısıyla -->
         <div id="kart-alani" class="kart-alani" hidden>
-          <div class="hamle-kapak">
-            <span id="kart-a" class="acilan-kart">Atıl</span>
-            <span class="kart-orta">×</span>
-            <span id="kart-b" class="acilan-kart">Dur</span>
+          <div class="hamle-acilis-satiri">
+            <div class="acilan-taraf acilan-sol">
+              <span id="kart-a" class="acilan-hamle">Atıl</span>
+            </div>
+            <div class="acilan-taraf acilan-sag">
+              <span id="kart-b" class="acilan-hamle">Dur</span>
+            </div>
           </div>
-          <p id="kart-sebep" class="kart-sebep"></p>
+          <p id="kart-sebep" class="kart-sebep" hidden></p>
+        </div>
+
+        <!-- Raunt sonu: kart ekranı değil, sahnenin üst yarısında el yazısı sonuç (çentik skoru üstte görünür) -->
+        <div id="raunt-katman" class="raunt-katman" hidden>
+          <h2 id="raunt-baslik" class="raunt-baslik"></h2>
+          <p id="raunt-sebep" class="raunt-sebep"></p>
+          <p id="raunt-ek-not" class="raunt-ek-not" hidden></p>
+          <button id="btn-raunt-devam" class="dugme dugme-ana" type="button">Devam</button>
         </div>
       </div>
     </section>
 
-    <!-- 7. RAUNT SONU EKRANI -->
-    <section id="ekran-raunt" class="ekran ekran-raunt" aria-label="Raunt sonucu" hidden>
-      <div class="raunt-kagit">
-        <span id="raunt-etiket" class="etiket-kagit">1. Raunt bitti</span>
-        <h2 id="raunt-baslik" class="raunt-baslik"></h2>
-        <p id="raunt-sebep" class="raunt-sebep"></p>
-        <div class="raunt-skor">
-          <div class="raunt-skor-kisi">
-            <span id="raunt-ad-a" class="raunt-skor-ad"></span>
-            <strong id="raunt-sayi-a" class="raunt-skor-sayi">0</strong>
-          </div>
-          <span class="raunt-tire">—</span>
-          <div class="raunt-skor-kisi">
-            <span id="raunt-ad-b" class="raunt-skor-ad"></span>
-            <strong id="raunt-sayi-b" class="raunt-skor-sayi">0</strong>
-          </div>
-        </div>
-        <p id="raunt-ek-not" class="raunt-ek-not" hidden></p>
-        <button id="btn-raunt-devam" class="dugme dugme-ana" type="button">Devam</button>
-      </div>
-    </section>
-
-    <!-- 8. MAÇ SONU VE POSTER EKRANI -->
+    <!-- 7. MAÇ SONU VE POSTER EKRANI -->
     <section id="ekran-poster" class="ekran ekran-poster" aria-label="Maç sonu afişi" hidden>
       <div class="poster-ic">
         <div class="poster-cerceve">

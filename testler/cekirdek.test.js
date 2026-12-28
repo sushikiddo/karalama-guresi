@@ -185,7 +185,7 @@ test('729 hamle dizisiyle uç eşleşmelerde kazanma oranı, tekrar ve a/b aynas
 
 test('iskelet çizgileri birleştirir, doğuş evreleri ve iki kemik sonludur', () => {
   const isk = iskelet(sekiller[4]);
-  assert.ok(isk.kaydirmalar.some(({ x, y }) => x !== 0 || y !== 0));
+  assert.ok(isk.kaymalar.some(({ x, y }) => x !== 0 || y !== 0));
   assert.equal(dogus(isk, 0, 1, 0).topla, 0);
   assert.deepEqual(dogus(isk, 0, 1, 0.5).goz.ac, [0, 0]);
   assert.equal(dogus(isk, 0, 1, 1.7).goz.ac[0], 1);
@@ -222,7 +222,7 @@ test('uç çizimlerin tüm hamle çiftleri 60 Hz’de sürekli, dengeli ve tekra
           const simdi = oyun.an(t);
           sonlu(simdi);
           const yatay = (p, isk) => Math.max(...isk.disHat.map(([x, y]) =>
-            Math.abs(Math.cos(p.aci) * x * p.sx * p.yon - Math.sin(p.aci) * y * p.sy))) +
+            Math.abs(Math.cos(p.aci) * x * p.sx - Math.sin(p.aci) * y * p.sy))) +
               isk.kalinlik / 2 * Math.hypot(Math.cos(p.aci) * p.sx, Math.sin(p.aci) * p.sy);
           const temas = t % 3 >= 1.18 && t % 3 <= 1.8;
           if (!temas && t < mantik.adimlar.length * 3) {
@@ -270,4 +270,84 @@ test('uç çizimlerin tüm hamle çiftleri 60 Hz’de sürekli, dengeli ve tekra
       }
     }
   }
+});
+
+test('boya kendi parçasına bağlı kalır, son çizgiyi takip etmez', () => {
+  const tasi = (s, x, y) => s.map(([u, v]) => [u + x, v + y]);
+  const kagit = resim(tasi(halka(22), 35, 45), tasi(halka(30), 135, 85),
+    [[120, 145], [153, 147]], [[35, 45]]);
+  kagit.boyalar.push(
+    { x: 34, y: 44, renk: 'mavi', n: 3 },
+    { x: 135, y: 85, renk: 'sari', n: 3 },
+    { x: 40, y: 50, renk: 'pembe', n: 4 },
+  );
+  const isk = iskelet(kagit);
+  assert.notDeepEqual(isk.kaymalar[0], isk.kaymalar[1]);
+  assert.deepEqual(isk.boyaKaymalar, [isk.kaymalar[0], isk.kaymalar[1], isk.kaymalar[0]]);
+  const merkez = olcu(kagit);
+  for (const [i, cizgi] of kagit.cizgiler.entries()) {
+    for (const [j, [x, y]] of cizgi.entries()) {
+      assert.ok(Math.abs(isk.cizgiler[i][j][0] - isk.kaymalar[i].x - (x - merkez.cx) * isk.olcek) < 1e-9);
+      assert.ok(Math.abs(isk.cizgiler[i][j][1] - isk.kaymalar[i].y - (y - merkez.cy) * isk.olcek) < 1e-9);
+    }
+  }
+});
+
+test('dağınık kaybedenin yüzü ve kalçaları toplu gövdeyle birlikte düşer', () => {
+  const tasi = (s, x, y) => s.map(([u, v]) => [u + x, v + y]);
+  const isk = iskelet(resim(tasi(halka(19), 30, 35), tasi(halka(26), 105, 66), [[25, 95], [62, 120]]));
+  const nokta = iskelet(sekiller[1]);
+  const oyun = raundKur(raunt(nokta.guc, isk.guc, tekrar('dur'), tekrar('atil')), nokta, isk);
+  const kapsiyor = ({ x, y }, serit) => {
+    let ic = false;
+    for (let i = 1; i < serit.length; i++) {
+      const [ax, ay] = serit[i - 1], [bx, by] = serit[i];
+      if ((ay > y) !== (by > y) && x < ax + (bx - ax) * (y - ay) / (by - ay)) ic = !ic;
+    }
+    return ic;
+  };
+  for (const g of isk.gozler) assert.ok(isk.cizgiler.slice(0, 2).some((s) => kapsiyor(g, s)));
+  for (const t of [0, 1.39, 9.65, 10.2, oyun.sure]) {
+    const p = oyun.an(t).b;
+    assert.equal(p.topla, 1);
+    for (const [i, { kalca }] of p.bacak.entries()) {
+      const { x, y } = isk.kalcalar[i];
+      assert.ok(isk.cizgiler.some((s) => kapsiyor({ x, y }, s) ||
+        s.some(([u, v]) => Math.hypot(u - x, v - y) <= isk.kalinlik)));
+      assert.ok(Math.abs(kalca.x - (p.x + Math.cos(p.aci) * x * p.sx - Math.sin(p.aci) * y * p.sy)) < 1e-9);
+      assert.ok(Math.abs(kalca.y - (p.y + Math.sin(p.aci) * x * p.sx + Math.cos(p.aci) * y * p.sy)) < 1e-9);
+    }
+  }
+});
+
+test('koşu, çelme ve siper ayrışır, temas yüz milisaniye donar', () => {
+  const ince = iskelet(sekiller[0]), yuvarlak = iskelet(sekiller[2]);
+  const kur = (sol, sag) => raundKur(raunt(ince.guc, yuvarlak.guc, tekrar(sol), tekrar(sag)), ince, yuvarlak);
+  const blok = kur('atil', 'dur');
+  const ilk = blok.an(0);
+  const olay = blok.olaylar.find(({ tur }) => tur === 'blok');
+  assert.ok(blok.an(0.7).a.x < ilk.a.x - 4);
+  assert.ok(blok.an(olay.t).a.x > ilk.a.x + 45);
+  assert.ok(blok.an(olay.t).a.sx < 0.7);
+  assert.ok(blok.an(olay.t).b.sy < 0.8);
+  assert.deepEqual(blok.an(olay.t), blok.an(olay.t + 0.09));
+  assert.notDeepEqual(blok.an(olay.t), blok.an(olay.t + 0.12));
+
+  const kafa = kur('atil', 'atil');
+  const carpma = kafa.olaylar.find(({ tur }) => tur === 'carpma');
+  assert.ok(kafa.an(carpma.t).a.x > kafa.an(0).a.x + 30);
+  assert.ok(kafa.an(carpma.t).b.x < kafa.an(0).b.x - 30);
+  assert.ok(kafa.an(carpma.t).b.sx < 0.8);
+  const celme = kur('celme', 'celme');
+  const degme = celme.olaylar.find(({ tur }) => tur === 'celme');
+  const p = celme.an(degme.t);
+  assert.ok(p.a.bacak[1].uc.x - p.a.bacak[1].kalca.x > 14);
+  assert.ok(p.b.bacak[0].kalca.x - p.b.bacak[0].uc.x > 14);
+  assert.ok(celme.an(degme.t + 0.39).a.bacak.every(({ uc }) => uc.y < -3));
+  assert.ok(celme.an(degme.t + 0.39).b.bacak.every(({ uc }) => uc.y < -3));
+  assert.ok(ilk.a.bacak.every(({ kalca }) => kalca.y < -15));
+
+  const yatik = blok.an(blok.sure).a;
+  assert.ok(Math.abs(Math.cos(yatik.aci) + 1) < 0.01);
+  assert.ok(yatik.bacak.every(({ uc, kalca }) => uc.y < kalca.y));
 });

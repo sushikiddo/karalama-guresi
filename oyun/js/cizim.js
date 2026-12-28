@@ -49,6 +49,7 @@ export function cizimKur(el, { onBitti }) {
   let arac = 'kalem'; // 'kalem' | renk adı
   let kalemGoruldu = false;
   let aktifPointerId = null;
+  let aktifPointerTipi = null;
   let aktifCizgi = null;
   let cizimOncesiKopya = null;
   let sonNokta = null;
@@ -61,7 +62,6 @@ export function cizimKur(el, { onBitti }) {
   let uyariZamanlayici = null;
   let rafBekliyor = false;
 
-  // Dolgu maskesi önbelleği (boyalar dizisindeki nesne referansına bağlı)
   const dolguOnbellek = new WeakMap();
 
   function uyariGoster(metin, sure = 2100) {
@@ -84,15 +84,14 @@ export function cizimKur(el, { onBitti }) {
       };
       return;
     }
-    // Ek çizgi turunda karakteri ekrana büyüt, kenarlarda rahat ek çizgi payı bırak
     const m = olcu({
       cizgiler: resim.cizgiler.slice(0, Math.max(1, tabanCizgiSayisi)),
       boyalar: resim.boyalar,
     });
     const en = Math.max(m.maxX - m.minX, 60);
     const boy = Math.max(m.maxY - m.minY, 60);
-    const ustPay = 76;
-    const altPay = 88;
+    const ustPay = 82;
+    const altPay = 104;
     const uygunW = Math.max(140, cssW - 44);
     const uygunH = Math.max(140, cssH - ustPay - altPay);
     const olcek = Math.min((uygunW * 0.68) / en, (uygunH * 0.68) / boy);
@@ -146,10 +145,6 @@ export function cizimKur(el, { onBitti }) {
     else murekkepYazi.textContent = ekMod ? 'Ek hak' : 'Dolu';
 
     btnGeriAl.disabled = gecmis.length === 0;
-    const bos = ekMod
-      ? resim.cizgiler.length <= tabanCizgiSayisi
-      : resim.cizgiler.length === 0;
-    btnHazir.classList.toggle('pasif-ipucu', bos);
   }
 
   function ciz() {
@@ -158,7 +153,6 @@ export function cizimKur(el, { onBitti }) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
 
-    // Ek çizgi modunda karakterin çevresine çok hafif kesikli çerçeve ipucu
     ctx.translate(gorunum.x0, gorunum.y0);
     ctx.scale(gorunum.olcek, gorunum.olcek);
 
@@ -188,26 +182,79 @@ export function cizimKur(el, { onBitti }) {
     tuval.style.cursor = kalemMi ? 'crosshair' : 'pointer';
   }
 
+  /**
+   * Hızlı çizgide mürekkep bitince çizgiyi havada kesmek yerine sınıra kadar ikili aramayla uzatır.
+   */
+  function siniraKadarUzat(hedef, secenek) {
+    if (!sonNokta || !aktifCizgi) return false;
+    let lo = 0;
+    let hi = 1;
+    let enIyi = null;
+    for (let k = 0; k < 7; k++) {
+      const mid = (lo + hi) * 0.5;
+      const aday = [
+        yuv(sonNokta[0] + (hedef[0] - sonNokta[0]) * mid),
+        yuv(sonNokta[1] + (hedef[1] - sonNokta[1]) * mid),
+      ];
+      const deneme = [...aktifCizgi];
+      const denemeResim = {
+        cizgiler: resim.cizgiler.map((c) => (c === aktifCizgi ? deneme : c)),
+        boyalar: resim.boyalar,
+      };
+      if (ekle(deneme, aday, denemeResim, secenek)) {
+        enIyi = aday;
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    if (enIyi && Math.hypot(enIyi[0] - sonNokta[0], enIyi[1] - sonNokta[1]) >= 0.4) {
+      if (ekle(aktifCizgi, enIyi, resim, secenek)) {
+        sonNokta = enIyi;
+        return true;
+      }
+    }
+    return false;
+  }
+
   function noktaIsle(p) {
     if (!aktifCizgi) return;
     if (sonNokta) {
       const mes = Math.hypot(p[0] - sonNokta[0], p[1] - sonNokta[1]);
-      if (mes < 1.1) return; // Gereksiz üst üste noktaları ele
+      if (mes < 1.1) return;
     }
     const secenek = ekMod ? { ekBoy } : {};
     const ok = ekle(aktifCizgi, p, resim, secenek);
     if (ok) {
       sonNokta = p;
-    } else if (!kuruUyarildi) {
-      kuruUyarildi = true;
-      uyariGoster('Kalem kurudu! Yine de hazır diyebilirsin.');
+    } else {
+      siniraKadarUzat(p, secenek);
+      if (!kuruUyarildi) {
+        kuruUyarildi = true;
+        uyariGoster('Kalem kurudu! Yine de hazır diyebilirsin.');
+      }
     }
+  }
+
+  function avucCizgisiniSil() {
+    if (aktifPointerId === null) return;
+    aktifPointerId = null;
+    aktifPointerTipi = null;
+    aktifCizgi = null;
+    sonNokta = null;
+    if (cizimOncesiKopya) {
+      resim = cizimOncesiKopya.resim;
+      hazirKadroId = cizimOncesiKopya.hazirKadroId;
+      hazirDegisti = cizimOncesiKopya.hazirDegisti;
+    }
+    cizimOncesiKopya = null;
   }
 
   function cizgiBitir(iptal = false) {
     if (aktifPointerId === null) return;
     const c = aktifCizgi;
     aktifPointerId = null;
+    aktifPointerTipi = null;
     aktifCizgi = null;
     sonNokta = null;
 
@@ -227,14 +274,16 @@ export function cizimKur(el, { onBitti }) {
     if (!acik) return;
     if (e.button && e.button !== 0) return;
 
-    // Apple Pencil görülünce parmak/avuç çizmesin
+    // Apple Pencil gelince süren parmak/avuç çizgisini tamamen iptal edip sil ve Pencil'la başla
     if (e.pointerType === 'pen') {
       kalemGoruldu = true;
+      if (aktifPointerId !== null && aktifPointerTipi === 'touch') {
+        avucCizgisiniSil();
+      }
     } else if (e.pointerType === 'touch' && kalemGoruldu) {
       return;
     }
 
-    // Zaten aktif bir çizgi varsa ikinci parmak onu bozmasın
     if (aktifPointerId !== null) return;
 
     e.preventDefault();
@@ -268,6 +317,7 @@ export function cizimKur(el, { onBitti }) {
       hazirDegisti,
     };
     aktifPointerId = e.pointerId;
+    aktifPointerTipi = e.pointerType || 'mouse';
     aktifCizgi = [];
     sonNokta = null;
     kuruUyarildi = false;
@@ -308,7 +358,6 @@ export function cizimKur(el, { onBitti }) {
     cizgiBitir(true);
   });
 
-  // Safari çift dokunma / jest yakınlaştırmasını kapat
   tuval.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   tuval.addEventListener('gesturestart', (e) => e.preventDefault());
 
@@ -393,6 +442,7 @@ export function cizimKur(el, { onBitti }) {
     uyariEl.hidden = true;
     kalemGoruldu = false;
     aktifPointerId = null;
+    aktifPointerTipi = null;
     aktifCizgi = null;
     gecmis = [];
 
@@ -424,6 +474,7 @@ export function cizimKur(el, { onBitti }) {
   function kapat() {
     acik = false;
     aktifPointerId = null;
+    aktifPointerTipi = null;
     aktifCizgi = null;
     clearTimeout(uyariZamanlayici);
   }
