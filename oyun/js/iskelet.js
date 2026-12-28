@@ -1,0 +1,179 @@
+import { disKabuk, KALEM, olcu, ozellikler } from './sekil.js';
+
+const sinirla = (x, min, max) => Math.min(max, Math.max(min, x));
+
+function drawingSurface(cizgiler, kalinlik) {
+  const iz = [];
+  for (const cizgi of cizgiler) {
+    iz.push(cizgi[0]);
+    for (let i = 1; i < cizgi.length; i++) {
+      const [ax, ay] = cizgi[i - 1], [bx, by] = cizgi[i];
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay)));
+      for (let j = 1; j <= n; j++) iz.push([ax + (bx - ax) * j / n, ay + (by - ay) * j / n]);
+    }
+  }
+  const halkalar = cizgiler.filter((s) => s.length > 2 &&
+    Math.hypot(s[0][0] - s.at(-1)[0], s[0][1] - s.at(-1)[1]) <= kalinlik + 4);
+  function dolu(x, y) {
+    return halkalar.some((halka) => {
+      let ic = false;
+      for (let i = 0, j = halka.length - 1; i < halka.length; j = i++) {
+        const [ax, ay] = halka[j], [bx, by] = halka[i];
+        if ((ay > y) !== (by > y) && x < ax + (bx - ax) * (y - ay) / (by - ay)) ic = !ic;
+      }
+      return ic;
+    });
+  }
+  function yakin(x, y, bedel = (dx, dy) => dx * dx + dy * dy) {
+    let secilen = iz[0], enAz = Infinity;
+    for (const p of iz) {
+      const deger = bedel(p[0] - x, p[1] - y);
+      if (deger < enAz) {
+        secilen = p;
+        enAz = deger;
+      }
+    }
+    return secilen;
+  }
+  return { iz, dolu, yakin };
+}
+
+function aralik(a, b) {
+  let d = Infinity, dx = 0, dy = 0;
+  for (const [ax, ay] of a) {
+    for (const [bx, by] of b) {
+      const x = ax - bx, y = ay - by;
+      const kare = x * x + y * y;
+      if (kare < d) {
+        d = kare;
+        dx = x;
+        dy = y;
+      }
+    }
+  }
+  return { d: Math.sqrt(d), dx, dy };
+}
+
+function gatherParts(cizgiler, kalinlik) {
+  const yuzeyler = cizgiler.map((cizgi) => drawingSurface([cizgi], kalinlik));
+  const ornekler = yuzeyler.map(({ iz }) => iz.filter((_, i) => i % Math.ceil(iz.length / 120) === 0));
+  const kalan = new Set(cizgiler.keys());
+  const parcalar = [];
+  while (kalan.size) {
+    const parca = [kalan.values().next().value];
+    kalan.delete(parca[0]);
+    for (const i of parca) {
+      for (const j of kalan) {
+        if (yuzeyler[i].dolu(...cizgiler[j][0]) || yuzeyler[j].dolu(...cizgiler[i][0]) ||
+            aralik(ornekler[i], ornekler[j]).d <= kalinlik + 1) {
+          parca.push(j);
+          kalan.delete(j);
+        }
+      }
+    }
+    parcalar.push({
+      uyeler: parca, iz: parca.flatMap((i) => ornekler[i]),
+      boy: parca.reduce((n, i) => n + yuzeyler[i].iz.length, 0),
+    });
+  }
+  parcalar.sort((a, b) => b.boy - a.boy);
+  const kaymalar = cizgiler.map(() => ({ x: 0, y: 0 }));
+  const govde = parcalar.shift().iz;
+  while (parcalar.length) {
+    let i = 0, yakin = aralik(govde, parcalar[0].iz);
+    for (let j = 1; j < parcalar.length; j++) {
+      const mesafe = aralik(govde, parcalar[j].iz);
+      if (mesafe.d < yakin.d) {
+        i = j;
+        yakin = mesafe;
+      }
+    }
+    const [parca] = parcalar.splice(i, 1);
+    const oran = Math.max(0, yakin.d - kalinlik * 0.6) / Math.max(1, yakin.d);
+    const x = yakin.dx * oran, y = yakin.dy * oran;
+    for (const j of parca.uyeler) kaymalar[j] = { x: -x, y: -y };
+    for (const [px, py] of parca.iz) govde.push([px + x, py + y]);
+  }
+  return kaymalar;
+}
+
+function seatEyes(yuzey, en, boy) {
+  const hedefY = -boy * 0.26;
+  const rx = sinirla(Math.max(Math.min(en, boy) * 0.16, en * 0.07), 2.6, 10);
+  const cift = (x, y, r, ayrim) => [-1, 1].map((yon) => ({ x: x + yon * ayrim, y, rx: r, ry: r * 1.24 }));
+  let secilen, enAz = Infinity;
+  for (const r of [rx, rx * 0.75, rx * 0.5]) {
+    const ayrim = r * 1.12;
+    for (let y = -boy / 2 + 1; y <= boy / 2; y += 2) {
+      for (let x = -en / 2 + ayrim; x <= en / 2 - ayrim; x += 2) {
+        const deger = Math.abs(y - hedefY) + Math.abs(x) * 0.6 + (rx - r) * 3;
+        if (deger >= enAz || !yuzey.dolu(x - ayrim, y) || !yuzey.dolu(x + ayrim, y)) continue;
+        enAz = deger;
+        secilen = cift(x, y, r, ayrim);
+      }
+    }
+  }
+  if (secilen) return secilen;
+  const [x, y] = yuzey.yakin(0, hedefY);
+  const ayrim = rx * 0.9;
+  const sol = yuzey.yakin(x - ayrim, y), sag = yuzey.yakin(x + ayrim, y);
+  if (sag[0] - sol[0] < rx || Math.abs(sag[1] - sol[1]) > rx) return cift(x, y - rx * 0.35, rx, ayrim);
+  return [sol, sag].map(([px, py]) => ({ x: px, y: py - rx * 0.5, rx, ry: rx * 1.24 }));
+}
+
+function analyzeScribble(cizgiler, kalinlik) {
+  const { maxX, maxY, minX, minY } = olcu({ cizgiler });
+  const en = maxX - minX + kalinlik, boy = maxY - minY + kalinlik;
+  const yuzey = drawingSurface(cizgiler, kalinlik);
+  const alt = yuzey.iz.filter(([, y]) => y >= maxY - Math.max((maxY - minY) * 0.24, 2));
+  let sol = alt[0], sag = alt[0];
+  for (const p of alt) {
+    if (p[0] < sol[0]) sol = p;
+    if (p[0] > sag[0]) sag = p;
+  }
+  const kalcalar = [sol, sag].map(([x, y], i) => {
+    const hedefX = (sag[0] - sol[0] > en * 0.16 ? x * 0.78 : x + (i ? 1 : -1) * en * 0.24);
+    if (yuzey.dolu(hedefX, y)) return { x: hedefX, y };
+    const [px, py] = yuzey.yakin(hedefX, y, (dx, dy) => dx * dx + dy * dy * 5);
+    return { x: px, y: py };
+  });
+  if (kalcalar[1].x - kalcalar[0].x < 1) {
+    kalcalar[0].x -= kalinlik * 0.22;
+    kalcalar[1].x += kalinlik * 0.22;
+  }
+  const bacakBoy = sinirla(boy * 0.52, 15, 29);
+  return { en, boy, kalcalar, gozler: seatEyes(yuzey, en, boy), bacakBoy, ayakBoy: bacakBoy * 0.3 };
+}
+
+export function iskelet(resim) {
+  const { S, cx, cy } = olcu(resim);
+  const olcek = 100 / S, kalinlik = KALEM * olcek;
+  const duz = resim.cizgiler.map((s) => s.map(([x, y]) => [(x - cx) * olcek, (y - cy) * olcek]));
+  const dolu = duz.filter((s) => s.length);
+  const kaymalar = gatherParts(dolu.length ? dolu : [[[0, 0]]], kalinlik);
+  let i = 0;
+  const geriye = duz.map((s) => s.length ? kaymalar[i++] : { x: 0, y: 0 });
+  const toplu = duz.map((s, j) => s.map(([x, y]) => [x - geriye[j].x, y - geriye[j].y]));
+  const merkez = olcu({ cizgiler: toplu });
+  const cizgiler = toplu.map((s) => s.map(([x, y]) => [x - merkez.cx, y - merkez.cy]));
+  const anatomi = analyzeScribble(cizgiler.some((s) => s.length) ? cizgiler.filter((s) => s.length) : [[[0, 0]]], kalinlik);
+  return {
+    ...anatomi, S, olcek, kalinlik, cizgiler, disHat: disKabuk(cizgiler.flat()),
+    kaydirmalar: geriye.map(({ x, y }) => ({ x: -x - merkez.cx, y: -y - merkez.cy })),
+    cx: cx + merkez.cx / olcek, cy: cy + merkez.cy / olcek, guc: ozellikler(resim),
+  };
+}
+
+export function solveTwoBoneIK(kalca, hedef, ust, alt, yon = 1) {
+  const dx = hedef.x - kalca.x, dy = hedef.y - kalca.y;
+  const ham = Math.hypot(dx, dy);
+  const erisim = sinirla(ham, Math.abs(ust - alt) + 0.1, ust + alt - 0.02);
+  const ux = ham > 1e-5 ? dx / ham : 0, uy = ham > 1e-5 ? dy / ham : 1;
+  const kosinus = sinirla((ust * ust + erisim * erisim - alt * alt) / (2 * ust * erisim), -1, 1);
+  const sinus = Math.sqrt(1 - kosinus * kosinus) * yon;
+  return {
+    kalca,
+    diz: { x: kalca.x + (ux * kosinus - uy * sinus) * ust, y: kalca.y + (uy * kosinus + ux * sinus) * ust },
+    bilek: { x: kalca.x + ux * erisim, y: kalca.y + uy * erisim },
+  };
+}
