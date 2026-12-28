@@ -18,6 +18,13 @@ Linkle açılan, kurulumsuz tarayıcı oyunu. Bir karalama çizersin, ayaklanır
 ## Görünüm
 Çocuk defterinden kaçmış pastel boya çizimleri: beyaz kâğıt, mavi defter çizgileri, taneli pastel boya dolgusu, elle çizilmiş eğri kenarlar. Mor, neon, parlama, gradyan, cam, yuvarlak kart ızgarası, emoji ve slogan yok. Yazı: Shantell Sans (`oyun/yazi`). Metinler kısa, sade, sevimli Türkçe. Kişisel ad ve bilgi repoya girmez.
 
+## Dövüş dili (kullanıcı, 2026-12-28: "gerçek dövüşüyormuş gibi olsun")
+- Kol ve yumruğu da oyun takar. Dövüşçüler gardda durur, ayak oyunu yapar; vuruş gövdeden değil yumruktan, tekmeden, omuzdan, tutuştan gelir.
+- Her adım küçük bir dövüş sahnesidir: yoklama, karşılıklı bir iki darbe, belirleyici hareket, sonuç. Belirleyici hareketi açılan hamleler belirler.
+- Her vuruş: gerilme, çok hızlı atış, temasta donma, darbenin geldiği yöne savrulma, toparlanma. Darbe alan her zaman vurulan yerinden tepki verir.
+- Aynı hamle çifti maç içinde hep aynı görünmez; çeşit, girdiden belirli seçilir.
+- Çizgi film şiddeti: kan ve yara yok, toz, yıldız ve komik yüz var.
+
 ## Mimari
 Derleme ve bağımlılık yok; düz ES modülleri. Yayınlanan klasör yalnız `oyun/`.
 Çekirdek (DOM'suz, saf, testli):
@@ -60,7 +67,8 @@ Dünya: x sağa, y aşağı; defter üstü y=0, masa y=MASA, defter x∈[-SAYFA,
 ```
 Poz = { x, y, aci, sx, sy,                      gövde merkezi, dönüş (radyan), ezilme
         yon: 1|-1, goz: {ac:[0..1,0..1], bakX, bakY, tip:'acik'|'kapali'|'carpi'|'saskin'},
-        bacak: [{kalca,diz,bilek,uc},{...}], bacakOran: 0..1, topla: 0..1, hal }
+        bacak: [{kalca,diz,bilek,uc},{...}], kol: [{omuz,dirsek,el},{...}],  dünya koordinatı; kol[0] arka, kol[1] ön
+        bacakOran: 0..1, topla: 0..1, hal }
 kamera = { x, y, en }        en: ekrana sığacak dünya genişliği
 yaprak = null | {u: 0..1, yon}   son: kimse düşmediyse çevrilen sayfa geride kalanı süpürür
 olay   = { t, tur: 'kart'|'carpma'|'celme'|'blok'|'dusus'|'sayfa'|'bakisma', kim, x, y, guc, adim }
