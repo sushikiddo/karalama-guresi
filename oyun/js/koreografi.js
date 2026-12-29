@@ -97,15 +97,28 @@ function poz(isk, x, yon, {
   return { x, y: y - tasma, aci, sx, sy, yon, goz: bakis, bacak, bacakOran, topla, hal, burgu };
 }
 
-export function bekle(isk, x, yon, t, huy) {
-  const nefes = Math.sin(t * (huy === 'kizgin' ? 5 : 3));
+export function bekle(isk, x, yon, t, huy = 'boyasiz') {
+  const h = huy || 'boyasiz';
+  const g = HUY_GARD[h] ?? HUY_GARD.boyasiz;
+  const hiz = h === 'kizgin' ? 7 : h === 'neseli' ? 6 : h === 'dertli' ? 2 : h === 'gizemli' ? 1.6 : 3;
+  const nefes = Math.sin(t * hiz);
+  const sek = h === 'neseli' ? Math.abs(Math.sin(t * 5)) * 6 : 0;
   const ac = kirp((Math.max(0, t) + 0.5) % 3.8, 2.8);
-  const p = poz(isk, x + yon * 2.5 * nefes, yon, {
-    aci: yon * (0.085 + nefes * 0.035), cok: 2 + 2.4 * nefes,
-    sy: 1 - nefes * 0.026, bakis: goz(yon * 0.6, [ac, ac]),
+  const bakY = h === 'dertli' ? 0.45 : h === 'kiskanc' ? -0.35 : 0;
+  const p = poz(isk, x + yon * (h === 'gizemli' ? 0.8 : 2.5) * nefes, yon, {
+    aci: yon * (0.085 + g.aci + nefes * (h === 'gizemli' ? 0.01 : 0.035)),
+    cok: 2 + g.cok + (h === 'kizgin' ? Math.abs(nefes) * 3 : 2.2 * nefes),
+    kalk: g.kalk + sek,
+    sx: g.sx,
+    sy: g.sy - nefes * 0.024,
+    bakis: goz(yon * 0.6, [ac, ac], 'acik', bakY),
     ayaklar: isk.kalcalar.map((_, i) => durus(isk, i, x, yon)),
   });
-  return kollar(isk, p, elHali('gard').map(([a, b], i) => [a + nefes * (i ? 0.025 : -0.03), b + nefes * 0.045]));
+  p.titreme = { x: 0, y: 0 };
+  p.isaret = h === 'asik' ? 'kalp' : h === 'dertli' ? 'ter' : h === 'kizgin' ? 'ofke'
+    : h === 'neseli' ? 'nota' : h === 'gizemli' ? 'soru' : h === 'kiskanc' ? 'kivilcim' : null;
+  p.isaretFaz = t;
+  return kollar(isk, p, g.eller.map(([a, b], i) => [a + nefes * (i ? 0.025 : -0.03), b + nefes * 0.045]));
 }
 
 export function dogus(isk, x, yon, t) {
@@ -145,9 +158,9 @@ const HAREKET = {
   yalan:   [.15, .98, 1.02, 2, 0, 0, 0],
   egil:    [-.24, 1.09, .91, 10, 0, 0, 0],
   yokla:   [.12, .98, 1.02, 2, 0, 0, 0],
-  geril:   [-.20, 1.05, .95, 7, 0, 0, 0],
+  geril:   [-.28, 1.05, .95, 11, 0, 0, 0],
   siper:   [-.10, 1.10, .91, 9, 0, 0, 0],
-  sapan:   [-.21, 1.05, .95, 9, 0, 0, 0],
+  sapan:   [-.28, 1.08, .92, 12, 0, 0, 0],
   yumruk:  [.22, 1.05, .96, 0, 0, 0, 0],
   capraz:  [.26, 1.02, .98, 1, 0, 0, 0],
   aparkat: [-.20, .93, 1.08, 0, 8, .22, 0],
@@ -172,9 +185,9 @@ const ELLER = {
   yalan:    [[.40, -.42], [.62, -.24]],
   egil:     [[.40, -.52], [.05, -.52]],
   yokla:    [[.44, -.40], [.29, -.29]],
-  geril:    [[.08, -.52], [-.22, -.20]],
+  geril:    [[.24, -.48], [-.42, -.02]],
   siper:    [[.44, -.61], [-.09, -.55]],
-  sapan:    [[.38, -.54], [.08, -.36]],
+  sapan:    [[.32, -.56], [-.24, -.30]],
   yumruk:   [[.20, -.42], [.90, -.10]],
   capraz:   [[.90, -.10], [.22, -.48]],
   aparkat:  [[.27, -.42], [.42, -.85]],
@@ -195,6 +208,18 @@ const ELLER = {
   sevinc:   [[-.43, -.72], [.46, -.79]],
 };
 const elHali = (hal) => ELLER[hal] ?? ELLER.gard;
+
+// Huyların gard, oyun ve sevinç profilleri: sonucu ve konumu değiştirmez, yalnız silueti ayırır.
+const HUY_GARD = {
+  boyasiz: { aci: 0,    cok: 0,  kalk: 0, sx: 1,    sy: 1,    eller: ELLER.gard },
+  kizgin:  { aci: .16,  cok: 5,  kalk: 0, sx: 1.05, sy: .96,  eller: [[.62, -.52], [.28, -.46]] },
+  neseli:  { aci: -.06, cok: 0,  kalk: 5, sx: .98,  sy: 1.02, eller: [[.44, -.64], [-.32, -.58]] },
+  dertli:  { aci: .20,  cok: 9,  kalk: 0, sx: .96,  sy: 1.03, eller: [[.24, .18],  [-.26, .22]] },
+  kiskanc: { aci: -.14, cok: 3,  kalk: 0, sx: .97,  sy: 1.03, eller: [[.18, -.26], [-.44, -.12]] },
+  asik:    { aci: -.10, cok: 1,  kalk: 0, sx: .99,  sy: 1.01, eller: [[.36, -.44], [.14, -.48]] },
+  gizemli: { aci: -.02, cok: 12, kalk: 0, sx: .91,  sy: 1.08, eller: [[.06, -.58], [-.38, -.08]] },
+};
+const GARD_HALLERI = new Set(['gard', 'yokla', 'yalan', 'egil']);
 const zeminde = (x) => Math.abs(x) > SAYFA ? MASA : 0;
 
 function dunya(p, x, y) {
@@ -275,7 +300,9 @@ function anahtar(t, x, ad, ek = {}) {
   const [aci, sx, sy, cok, kalk, kat, gevsek] = HAREKET[ad];
   const burgu = ad === 'capraz' ? 1 : 0;
   const yat = ad === 'dus' || ad === 'ezil' ? 1 : ad === 'otur' ? 1 : 0;
-  return { t, x, aci, sx, sy, cok, kalk, kat, gevsek, burgu, yat, eller: elHali(ad), ...ek };
+  const gardPay = GARD_HALLERI.has(ad) ? 1 : 0;
+  const sevinPay = ad === 'sevin' ? 1 : 0;
+  return { t, x, aci, sx, sy, cok, kalk, kat, gevsek, burgu, yat, gardPay, sevinPay, eller: elHali(ad), ...ek };
 }
 
 function ornek(iz, t) {
@@ -284,7 +311,9 @@ function ornek(iz, t) {
   const a = iz[i - 1], b = iz[i];
   const u = gec(t, a.t, b.t);
   const p = { x: ara(a.x, b.x, u), bas: a.x, son: b.x, u, sure: b.t - a.t };
-  for (const k of ['aci', 'sx', 'sy', 'cok', 'kalk', 'kat', 'gevsek', 'burgu', 'yat']) p[k] = ara(a[k], b[k], u);
+  for (const k of ['aci', 'sx', 'sy', 'cok', 'kalk', 'kat', 'gevsek', 'burgu', 'yat', 'gardPay', 'sevinPay']) {
+    p[k] = ara(a[k] ?? 0, b[k] ?? 0, u);
+  }
   p.eller = a.eller.map(([x, y], j) => [ara(x, b.eller[j][0], u), ara(y, b.eller[j][1], u)]);
   return p;
 }
@@ -394,7 +423,7 @@ function adimPlani(adim, bas, son, iskeletler, no, tekrarlar, dusuren, acilar) {
   const temaslar = [], inisler = [];
   let atis = null;
   const agirlik = iskeletler[ilk].guc.agirlik;
-  const zamanlar = [.62 - agirlik * .0004 + (no % 2) * .03, 1.2 + agirlik * .0004, 1.9];
+  const zamanlar = [.56 - agirlik * .0004 + (no % 2) * .02, 1.08 + agirlik * .0003, 1.82];
   const bitisAcilari = acilar.slice();
   for (const [n, [rol, hareket]] of darbeler.entries()) {
     const t = zamanlar[n], sonDarbe = n === darbeler.length - 1;
@@ -403,7 +432,17 @@ function adimPlani(adim, bas, son, iskeletler, no, tekrarlar, dusuren, acilar) {
     const ikili = havada || (esit && !fark && galip < 0);
     const tutus = hareket === 'tut' || hareket === 'bacakTut';
     const atar = hareket === 'asirt' || hareket === 'bacakKaldir';
-    const don = sonDarbe ? .086 + agirlik * .00035 + (dusuren ? .017 : 0) : .074;
+    const vuranAgirlik = ikili
+      ? Math.round((iskeletler[0].guc.agirlik + iskeletler[1].guc.agirlik) / 2)
+      : iskeletler[kim].guc.agirlik;
+    // Temas donması: yoklama ~3 kare, orta ~6 kare, belirleyici 10-12 kare, düşüren en çok 14 kare (60 fps).
+    const don = sonDarbe
+      ? Math.min(14 / 60, .167 + vuranAgirlik * .00033 + (dusuren ? .033 : 0))
+      : n === 0
+        ? .048 + vuranAgirlik * .00006
+        : .095 + vuranAgirlik * .00012;
+    const atisSure = sonDarbe ? (hareket === 'omuz' ? .059 : .056) : .085;
+    const gerilSure = sonDarbe ? .14 : 0;
     const vurus = saldiri[hareket];
     const haller = iskeletler.map((_, i) => {
       if (hareket === 'karsila') return i === kim ? 'siper' : 'yumruk';
@@ -465,22 +504,36 @@ function adimPlani(adim, bas, son, iskeletler, no, tekrarlar, dusuren, acilar) {
         iz.push(anahtar(.18, sinirda(gard[i] + yon * (yalanci ? 9 : -8)), yalanci ? 'yalan' : 'egil',
           { aci: HAREKET[yalanci ? 'yalan' : 'egil'][0] + acilar[i] }));
       }
-      iz.push(
-        anahtar(t - .26, sinirda(gard[i] - yon * (vuran ? 5 : 0)), 'yokla', { aci: HAREKET.yokla[0] + acilar[i] }),
-        anahtar(t - .09, ara(gard[i], temasX, .45), hazir, { aci: HAREKET[hazir][0] + acilar[i],
-          kalk: p[i].kalk * .7 + (i === kim && hareket === 'inis' ? 14 : 0),
-          burgu: vuran && hareket === 'arka' ? .6 : 0 }),
-        p[i], { ...p[i], t: t + don },
-      );
+      const dX = temasX - gard[i];
+      const hazirX = sonDarbe ? temasX - Math.sign(dX) * Math.min(Math.abs(dX), hareket === 'omuz' ? 28 : 18) : ara(gard[i], temasX, .45);
+      const hazirEller = hazir === 'geril' && hareket === 'arka' ? [[-.42, -.02], [.34, -.44]] : elHali(hazir);
+      const hazirEk = {
+        aci: HAREKET[hazir][0] + acilar[i],
+        kalk: p[i].kalk * (sonDarbe ? .76 : .7) + (i === kim && hareket === 'inis' ? 14 : 0),
+        burgu: vuran && hareket === 'arka' ? .6 : 0,
+        eller: hazirEller,
+      };
+      iz.push(anahtar(t - (sonDarbe ? .34 : .26), sinirda(gard[i] - yon * (vuran ? 5 : 0)), 'yokla',
+        { aci: HAREKET.yokla[0] + acilar[i] }));
+      if (sonDarbe) {
+        // Belirleyici darbeden önce en az 0,12 sn duran, siluetten okunan gerilme pozu.
+        iz.push(
+          anahtar(t - atisSure - gerilSure, hazirX, hazir, hazirEk),
+          anahtar(t - atisSure, hazirX, hazir, hazirEk),
+        );
+      } else {
+        iz.push(anahtar(t - atisSure, hazirX, hazir, hazirEk));
+      }
+      iz.push(p[i], { ...p[i], t: t + don });
       if (!sonDarbe) {
         if (tutus) {
-          iz.push({ ...p[i], t: t + don + .2 });
+          iz.push({ ...p[i], t: t + don + .18 });
           continue;
         }
         const aldi = i !== kim && !simetrik;
         const geri = sinirda(gard[i] - yon * (aldi && !sus ? 9 : 0));
         const hal = aldi && !sus ? 'tepki' : 'yokla';
-        iz.push(anahtar(t + don + .17, geri, hal, { aci: HAREKET[hal][0] + acilar[i] }));
+        iz.push(anahtar(t + don + .15, geri, hal, { aci: HAREKET[hal][0] + acilar[i] }));
         continue;
       }
       const maglup = !sus && (i === 1 - galip || tur === 'celmecelme');
@@ -497,11 +550,19 @@ function adimPlani(adim, bas, son, iskeletler, no, tekrarlar, dusuren, acilar) {
         const geri = sus || galip < 0 ? cekil
           : sinirda((i ? Math.max : Math.min)(cekil, inisYeri(1 - i) - yon * pay));
         if (atar) {
-          iz.push(an(.38, temasX, 'kaldir'), an(.4, temasX, 'kaldir'),
-            an(.6, sinirda(temasX - yon * 6), 'cok', { aci: .45 }), an(.86, geri, 'sevin'));
+          iz.push(an(.38, temasX, 'kaldir'), an(.40, temasX, 'kaldir'),
+            an(.56, sinirda(temasX - yon * 6), 'cok', { aci: .45 }),
+            an(.68, sinirda(temasX - yon * 6), 'cok', { aci: .45 }),
+            an(.84, geri, 'sevin'));
         } else {
-          iz.push(an(.2, geri, sus || galip < 0 ? 'yokla' : 'yumruk'),
-            an(.5, geri, sus ? 'egil' : 'sevin'), an(.76, sinirda(geri - yon * 5), 'yokla'));
+          // Vuruştan sonra vuran güvenli mesafede son pozunu okunacak kadar tutar.
+          const sonHal = sus || galip < 0 ? 'yokla' : vurus;
+          iz.push(
+            an(.14, geri, sonHal),
+            an(.28, geri, sonHal),
+            an(.56, geri, sus ? 'egil' : 'sevin'),
+            an(.78, sinirda(geri - yon * 5), 'yokla'),
+          );
         }
         iz.push(
           sonra(2.98, sinirda(son[i] + yon * 8), 'yalan'),
@@ -524,11 +585,11 @@ function adimPlani(adim, bas, son, iskeletler, no, tekrarlar, dusuren, acilar) {
         const inis = an(yere, dest, 'ezil');
         atis = { diger: i, tutulan: temas[0].yer, k0: p[i], inis: { ...inis, x: dest },
           aciTepe: acilar[i] + (hareket === 'asirt' ? 1.62 : 1.36),
-          bas: t + don, tepe: t + don + .38, birak: t + don + .4, yere: t + don + yere };
+          bas: t + don, tepe: t + don + .38, birak: t + don + .40, yere: t + don + yere };
         iz.push(inis);
       } else if (hareket === 'aparkat') {
-        yere = .6;
-        iz.push(an(.3, yol(.35), 'savrul', { aci: -.45, kalk: isc.boy * .6 + 16 }), an(yere, dest, 'ezil'));
+        yere = .60;
+        iz.push(an(.30, yol(.35), 'savrul', { aci: -.45, kalk: isc.boy * .6 + 16 }), an(yere, dest, 'ezil'));
       } else if (hareket === 'supur') {
         yere = .36;
         iz.push(an(.16, yol(.4), 'savrul', { aci: -1.55, kalk: 24, kat: 1 }),
@@ -537,7 +598,7 @@ function adimPlani(adim, bas, son, iskeletler, no, tekrarlar, dusuren, acilar) {
         yere = .44;
         iz.push(an(.22, yol(.65), 'savrul', { kalk: 14 + hafif * 22 }), an(yere, dest, 'ezil'));
       }
-      if (tur !== 'celmecelme') iz.push(an(yere + .11, dest, 'dus', { kalk: 8 }), an(yere + .21, dest, 'dus'));
+      if (tur !== 'celmecelme') iz.push(an(yere + .08, dest, 'dus', { kalk: 8 }), an(yere + .16, dest, 'dus'));
       inisler.push({ t: t + don + yere, x: dest, kim: i });
       const yatan = tur === 'celmecelme' ? 'otur' : 'dus';
       iz.push(
@@ -547,7 +608,11 @@ function adimPlani(adim, bas, son, iskeletler, no, tekrarlar, dusuren, acilar) {
         anahtar(ADIM_SURE, son[i], 'gard', { aci: bitisAcilari[i] }),
       );
     }
-    temaslar.push({ t, don, temas, hareket, sonDarbe, uzun: hareket === 'tekme' || hareket === 'supur', guc: sonDarbe ? .85 + adim.itis / 65 : .46 });
+    temaslar.push({
+      n, t, don, atisSure, gerilBas: t - atisSure - gerilSure, ikili, kim,
+      temas, hareket, sonDarbe, uzun: !sonDarbe && (hareket === 'tekme' || hareket === 'supur'),
+      guc: sonDarbe ? .85 + adim.itis / 65 : n === 1 ? .62 : .42,
+    });
   }
   if (atis) {
     const son = temaslar.at(-1), h = son.temas[0];
@@ -569,18 +634,149 @@ function adimPlani(adim, bas, son, iskeletler, no, tekrarlar, dusuren, acilar) {
   return { bas, son, izler, temaslar, atis, inisler, olay, ad, bitisAcilari, dusuren };
 }
 
-function adimPozlari(plan, iskeletler, t) {
+function huyUygula(k, huy, genelT, rakipOnce) {
+  if (!huy || huy === 'boyasiz') return { bakY: 0, gozTip: null, halEk: null, isaret: null };
+  const g = k.gardPay ?? 0;
+  const s = k.sevinPay ?? 0;
+  let bakY = 0, gozTip = null, halEk = null, isaret = null;
+  const prof = HUY_GARD[huy] ?? HUY_GARD.boyasiz;
+
+  if (g > 1e-4) {
+    k.aci += prof.aci * g;
+    k.cok += prof.cok * g;
+    k.kalk += prof.kalk * g;
+    k.sx = ara(k.sx, k.sx * prof.sx, g);
+    k.sy = ara(k.sy, k.sy * prof.sy, g);
+    k.eller = k.eller.map(([ex, ey], j) => [
+      ara(ex, prof.eller[j][0], g),
+      ara(ey, prof.eller[j][1], g),
+    ]);
+    if (huy === 'kizgin') {
+      const tepin = Math.abs(Math.sin(genelT * 10));
+      k.cok += tepin * 3.5 * g;
+      k.eller = k.eller.map(([ex, ey], j) => [ex, ey + Math.sin(genelT * 10 + j * 1.4) * .08 * g]);
+      if (g > .4) isaret = 'ofke';
+    } else if (huy === 'neseli') {
+      const dans = Math.sin(genelT * 7.5);
+      k.kalk += Math.abs(dans) * 7 * g;
+      k.aci += dans * .08 * g;
+      k.eller = k.eller.map(([ex, ey], j) => [ex, ey - Math.abs(dans) * .12 * g + (j ? dans : -dans) * .08 * g]);
+      if (g > .4) isaret = 'nota';
+    } else if (huy === 'dertli') {
+      const icCek = Math.sin(genelT * 2.2);
+      k.cok += icCek * 2 * g;
+      bakY = .45 * g;
+      if (g > .4) isaret = 'ter';
+    } else if (huy === 'kiskanc') {
+      // Rakibin hareketini gecikmeli taklit eder.
+      const kopyaAci = clamp(rakipOnce?.aci ?? 0, -.22, .22);
+      k.aci += kopyaAci * .45 * g;
+      if (rakipOnce?.eller) {
+        k.eller = k.eller.map(([ex, ey], j) => [ex, ara(ey, clamp(rakipOnce.eller[j][1], -.7, .3), .35 * g)]);
+      }
+      bakY = -.25 * g;
+      if (g > .5) isaret = 'kivilcim';
+    } else if (huy === 'asik') {
+      const sal = Math.sin(genelT * 4.5);
+      k.aci += sal * .06 * g;
+      // Arada rakibe elini uzatıp kalp yollar.
+      const yolla = Math.max(0, Math.sin(genelT * 2.6)) ** 3;
+      k.eller = [k.eller[0], [ara(k.eller[1][0], .58, yolla * g), ara(k.eller[1][1], -.42, yolla * g)]];
+      if (g > .35) isaret = 'kalp';
+    } else if (huy === 'gizemli') {
+      k.cok += Math.sin(genelT * 3.2) * 2 * g;
+      if (g > .5) isaret = 'soru';
+    }
+  }
+
+  if (s > 1e-4) {
+    if (huy === 'kizgin') {
+      const salla = Math.sin(genelT * 16);
+      k.aci += .08 * s;
+      k.eller = [[.15, -.78 + salla * .14], [.35, -.82 - salla * .14]].map(([tx, ty], j) => [
+        ara(k.eller[j][0], tx, s), ara(k.eller[j][1], ty, s),
+      ]);
+      isaret = 'ofke';
+    } else if (huy === 'neseli') {
+      k.kalk += (6 + Math.abs(Math.sin(genelT * 10)) * 5) * s;
+      isaret = 'nota';
+    } else if (huy === 'dertli') {
+      // Kazanmasına bile şaşırır: zıplamaz, omuz silker.
+      k.kalk *= 1 - .85 * s;
+      k.aci = ara(k.aci, -.06, s);
+      k.eller = [[-.48, -.28], [.48, -.28]].map(([tx, ty], j) => [
+        ara(k.eller[j][0], tx, s), ara(k.eller[j][1], ty, s),
+      ]);
+      if (s > .35) gozTip = 'saskin';
+      isaret = 'ter';
+    } else if (huy === 'kiskanc') {
+      k.kalk *= 1 - .75 * s;
+      k.aci = ara(k.aci, -.18, s);
+      k.sx = ara(k.sx, 1.07, s);
+      k.sy = ara(k.sy, .95, s);
+      k.eller = [[-.32, .12], [.32, .12]].map(([tx, ty], j) => [
+        ara(k.eller[j][0], tx, s), ara(k.eller[j][1], ty, s),
+      ]);
+      bakY = -.45 * s;
+      isaret = 'kivilcim';
+    } else if (huy === 'asik') {
+      // Vurduktan sonra utanır: eller yanaklarda, hafif büzülür.
+      k.kalk *= 1 - .7 * s;
+      k.aci = ara(k.aci, .06 * Math.sin(genelT * 8), s);
+      k.sx = ara(k.sx, .94, s);
+      k.sy = ara(k.sy, 1.04, s);
+      k.eller = [[-.16, -.54], [.20, -.54]].map(([tx, ty], j) => [
+        ara(k.eller[j][0], tx, s), ara(k.eller[j][1], ty, s),
+      ]);
+      if (s > .35) halEk = 'utangac';
+      isaret = 'kalp';
+    } else if (huy === 'gizemli') {
+      k.kalk *= 1 - .85 * s;
+      k.aci = ara(k.aci, .15, s);
+      k.eller = [[.08, -.22], [-.14, -.26]].map(([tx, ty], j) => [
+        ara(k.eller[j][0], tx, s), ara(k.eller[j][1], ty, s),
+      ]);
+      isaret = 'soru';
+    }
+  }
+  return { bakY, gozTip, halEk, isaret };
+}
+
+function adimPozlari(plan, iskeletler, t, huylar = ['boyasiz', 'boyasiz'], genelT = t) {
   const tutus = (h) => h === 'tut' || h === 'bacakTut';
-  const etkin = plan.temaslar.find((k) => t >= k.t - (k.uzun ? .13 : .085) &&
-    t <= k.t + k.don + (tutus(k.hareket) ? .32 : .16) && !(plan.atis && k.sonDarbe && t > plan.atis.bas));
+  const etkin = plan.temaslar.find((k) => t >= k.t - (k.uzun ? .13 : k.atisSure) &&
+    t <= k.t + k.don + (tutus(k.hareket) ? .30 : k.sonDarbe ? .26 : .15) && !(plan.atis && k.sonDarbe && t > plan.atis.bas));
   const dondu = etkin && t >= etkin.t - 1e-8 && t <= etkin.t + etkin.don;
+  const sonDarbe = plan.temaslar.at(-1);
+  const geriliyor = sonDarbe && t >= sonDarbe.gerilBas && t < sonDarbe.t - sonDarbe.atisSure;
+  const ornekT = dondu ? etkin.t : t;
+  const rakipGecikmeli = plan.izler.map((iz) => ornek(iz, Math.max(0, ornekT - .18)));
+  const huyBilgi = [];
   const ornekler = plan.izler.map((iz, i) => {
-    const p = ornek(iz, dondu ? etkin.t : t);
+    const p = ornek(iz, ornekT);
     const hareket = dondu ? 0 : (1 - vurgu(t, .3, .62, 2.6)) * Math.sin(t * Math.PI * 6) * Math.sin(t / ADIM_SURE * Math.PI) ** 2;
-    p.cok += hareket * (2.4 + iskeletler[i].guc.hiz * .03);
+    p.cok += hareket * (p.gardPay ?? 0) * (2.4 + iskeletler[i].guc.hiz * .03);
+    huyBilgi[i] = huyUygula(p, huylar[i], genelT, rakipGecikmeli[1 - i]);
     return p;
   });
-  const pozlar = ornekler.map((k, i) => govdePozu(iskeletler[i], i, k));
+  const pozlar = ornekler.map((k, i) => {
+    const yon = i ? -1 : 1;
+    const hb = huyBilgi[i];
+    const ek = {};
+    if (hb.gozTip || hb.bakY) ek.bakis = goz(yon, [1, 1], hb.gozTip ?? 'acik', hb.bakY);
+    if (hb.halEk) ek.hal = hb.halEk;
+    else if (k.sevinPay > .45) ek.hal = 'sevinc';
+    const p = govdePozu(iskeletler[i], i, k, ek);
+    p.titreme = { x: 0, y: 0 };
+    p.isaret = hb.isaret;
+    p.isaretFaz = genelT;
+    return p;
+  });
+  if (geriliyor) {
+    for (const h of sonDarbe.temas) {
+      pozlar[h.kim].hal = 'hazirlan';
+    }
+  }
   const gevsek = ornekler.map((k) => k.gevsek);
   const elHedefleri = [[], []];
   const { atis } = plan;
@@ -589,6 +785,9 @@ function adimPozlari(plan, iskeletler, t) {
     pozlar[atis.diger] = anlik.pozu;
     pozlar[atis.diger].hal = 'dusuyor';
     pozlar[atis.diger].goz = goz(-pozlar[atis.kim].yon, [1, 1], 'saskin');
+    pozlar[atis.diger].titreme = { x: 0, y: 0 };
+    pozlar[atis.diger].isaret = null;
+    pozlar[atis.diger].isaretFaz = genelT;
     pozlar[atis.kim].hal = 'atil';
     gevsek[atis.diger] = anlik.gevsek;
     const u = 1 - gec(t, atis.birak, atis.birak + .1);
@@ -598,14 +797,19 @@ function adimPozlari(plan, iskeletler, t) {
       { x: anlik.el.x - yon * elBoy * .9, y: anlik.el.y, u },
     ];
   } else if (etkin) {
-    const { t: an, don, temas, hareket } = etkin;
-    const u = gec(t, an - (etkin.uzun ? .13 : .085), an) *
-      (1 - gec(t, an + don + (tutus(hareket) ? .2 : 0), an + don + (tutus(hareket) ? .32 : .16)));
+    const { t: an, don, temas, hareket, atisSure } = etkin;
+    const cikisBas = an + don + (tutus(hareket) ? .18 : etkin.sonDarbe ? .14 : 0);
+    const cikisSon = an + don + (tutus(hareket) ? .30 : etkin.sonDarbe ? .26 : .15);
+    const u = gec(t, an - (etkin.uzun ? .13 : atisSure), an) * (1 - gec(t, cikisBas, cikisSon));
     for (const h of temas) {
       const p = pozlar[h.kim], q = pozlar[h.diger], isk = iskeletler[h.kim];
       const nokta = h.bacaga ? q.bacak[1].diz : dunya(q, ...h.yer);
       if (h.uzuv === 'ayak') {
+        const once = pozlar[h.kim];
         pozlar[h.kim] = govdePozu(isk, h.kim, ornekler[h.kim], { tekme: { ...nokta, u } });
+        pozlar[h.kim].titreme = once.titreme;
+        pozlar[h.kim].isaret = once.isaret;
+        pozlar[h.kim].isaretFaz = genelT;
       } else if (h.uzuv === 'el') {
         // Atışta tutuş, temas anından sonra da bırakılmaz.
         const sur = atis && etkin.sonDarbe && t >= an ? 1 : u;
@@ -618,6 +822,22 @@ function adimPozlari(plan, iskeletler, t) {
       if (u > .25) {
         pozlar[h.kim].hal = plan.olay === 'bakisma' ? 'bakisma' : h.uzuv === 'ayak' ? 'celme' : hareket === 'karsila' ? 'dur' : 'atil';
         q.goz = goz(-p.yon, [1, 1], 'saskin');
+      }
+    }
+    // Donarken vurulan çok az titresin, vuran kıpırdamasın.
+    if (dondu) {
+      const faz = oran(t, an, an + don);
+      const zarf = Math.sin(faz * Math.PI);
+      const genlik = etkin.sonDarbe ? (plan.dusuren ? 2.8 : 2.2) : etkin.n === 1 ? 1.5 : .9;
+      const vuranlar = new Set(temas.map((h) => h.kim));
+      for (const h of temas) {
+        if (!etkin.ikili && vuranlar.has(h.diger)) continue;
+        if (etkin.ikili) continue;
+        const q = pozlar[h.diger];
+        q.titreme = {
+          x: Math.sin(faz * Math.PI * (etkin.sonDarbe ? 6 : 4)) * genlik * zarf * (-q.yon),
+          y: Math.cos(faz * Math.PI * (etkin.sonDarbe ? 5 : 3)) * genlik * .45 * zarf,
+        };
       }
     }
   }
@@ -643,19 +863,45 @@ function yaprakAn(x, yon) {
   return ara(YAPRAK_BAS, YAPRAK_SON, clamp(0.5 + x * yon / (2 * SAYFA), 0, 1));
 }
 
-function finalPozu(isk, x, yon, t, galip, tur, sayfa, yonDis) {
+function finalPozu(isk, x, yon, t, galip, tur, sayfa, yonDis, huy = 'boyasiz', genelT = t) {
   const supur = sayfa ? yaprakAn(x, yonDis) : 0;
+  const g = HUY_GARD[huy] ?? HUY_GARD.boyasiz;
+  // Adım sonundaki huy gardından finale yumuşak geçiş (süreklilik korunur).
+  const gardGec = 1 - gec(t, 0, .26);
   if (galip) {
     const hop = yay(oran(t, sayfa ? Math.max(0, supur - 0.24) : 1.52, sayfa ? supur + 0.33 : 2.12));
     const sevinc = yay(oran(t, 2.03, 2.57));
-    const p = poz(isk, x, yon, {
-      aci: tur + 0.14 * yon * (hop - sevinc), kalk: 19 * hop + 12 * sevinc,
-      kat: 0.8 * Math.max(hop, sevinc), sx: 1 + 0.09 * (sevinc - hop),
-      bakis: goz(yon * (1 - gec(t, 1.55, 2.2))), hal: 'sevinc',
-    });
     const u = Math.max(hop, sevinc, gec(t, .3, .86) * .64);
-    return kollar(isk, p, elHali('gard').map(([x, y], i) =>
-      [ara(x, ELLER.sevinc[i][0], u), ara(y, ELLER.sevinc[i][1], u)]));
+    const ziplaCarpan = huy === 'dertli' || huy === 'gizemli' ? .12 : huy === 'asik' ? .35 : huy === 'neseli' ? 1.25 : 1;
+    const hedefAci = huy === 'gizemli' ? .15 * u : huy === 'kiskanc' ? -.18 * u
+      : huy === 'asik' ? .07 * Math.sin(genelT * 8) * u : 0.14 * (hop - sevinc);
+    const hedefSx = huy === 'kiskanc' ? ara(1, 1.07, u) : huy === 'asik' ? ara(1, .95, u) : 1 + 0.09 * (sevinc - hop);
+    const hedefSy = huy === 'kiskanc' ? ara(1, .95, u) : huy === 'asik' ? ara(1, 1.04, u) : 1;
+    const bakisTip = huy === 'dertli' && u > .3 ? 'saskin' : 'acik';
+    const bakY = huy === 'kiskanc' ? -.45 * u : 0;
+    const p = poz(isk, x, yon, {
+      aci: tur + yon * (g.aci * gardGec + hedefAci * (1 - gardGec)),
+      cok: g.cok * gardGec,
+      kalk: g.kalk * gardGec + (19 * hop + 12 * sevinc) * ziplaCarpan * (1 - gardGec),
+      kat: 0.8 * Math.max(hop, sevinc) * ziplaCarpan,
+      sx: ara(hedefSx, g.sx, gardGec),
+      sy: ara(hedefSy, g.sy, gardGec),
+      bakis: goz(yon * (1 - gec(t, 1.55, 2.2)), [1, 1], bakisTip, bakY),
+      hal: huy === 'asik' && u > .3 ? 'utangac' : 'sevinc',
+    });
+    p.titreme = { x: 0, y: 0 };
+    p.isaret = huy === 'asik' ? 'kalp' : huy === 'dertli' ? 'ter' : huy === 'kizgin' ? 'ofke'
+      : huy === 'neseli' ? 'nota' : huy === 'gizemli' ? 'soru' : huy === 'kiskanc' ? 'kivilcim' : null;
+    p.isaretFaz = genelT;
+    const salla = Math.sin(genelT * 16) * .12;
+    const hedefEl = huy === 'dertli' ? [[-.48, -.28], [.48, -.28]]
+      : huy === 'asik' ? [[-.16, -.54], [.20, -.54]]
+      : huy === 'gizemli' ? [[.08, -.22], [-.14, -.26]]
+      : huy === 'kiskanc' ? [[-.32, .12], [.32, .12]]
+      : huy === 'kizgin' ? [[-.22, -.82 + salla], [.32, -.86 - salla]]
+      : ELLER.sevinc;
+    return kollar(isk, p, g.eller.map(([ex, ey], i) =>
+      [ara(ex, hedefEl[i][0], u * (1 - gardGec)), ara(ey, hedefEl[i][1], u * (1 - gardGec))]));
   }
   const kacisSon = sayfa ? x + yonDis * clamp((SAYFA - x * yonDis) * .42, 0, 22) : x;
   const cikis = sayfa ? yaprakAn(kacisSon, yonDis) : 0;
@@ -671,17 +917,21 @@ function finalPozu(isk, x, yon, t, galip, tur, sayfa, yonDis) {
     return { x: ara(yerde.x, yonDis * (SAYFA - isk.ayakBoy), havalan), y: yerde.y };
   });
   const yatAci = yonDis * (isk.en > isk.boy * 1.65 ? Math.PI : Math.PI / 2);
-  const aci = tur + yatAci * yat;
-  const sx = 1 - 0.14 * ezil, sy = 1 + 0.16 * ezil;
+  const aci = tur + yon * g.aci * gardGec + yatAci * yat;
+  const sx = ara(1 - 0.14 * ezil, g.sx, gardGec), sy = ara(1 + 0.16 * ezil, g.sy, gardGec);
   const p = poz(isk, ara(cikisX, disX, havalan), yon, {
     aci, zemin: MASA * inis * inis,
-    cok: yat * (taban(isk) - yarilar(isk, aci, sx, sy).y), kalk: 9 * vurgu(t, cikis, cikis + 0.46, cikis + 1.17), kat: gec(t, cikis, cikis + 0.36),
+    cok: g.cok * gardGec + yat * (taban(isk) - yarilar(isk, aci, sx, sy).y),
+    kalk: g.kalk * gardGec + 9 * vurgu(t, cikis, cikis + 0.46, cikis + 1.17), kat: gec(t, cikis, cikis + 0.36),
     sx, sy, ayaklar,
     bakis: goz(yon * (1 - havalan), [1, 1], inis >= 1 ? 'carpi' : havalan > 0.38 ? 'saskin' : 'acik'),
     hal: inis >= 1 ? 'yatik' : 'dusuyor',
   });
+  p.titreme = { x: 0, y: 0 };
+  p.isaret = null;
+  p.isaretFaz = genelT;
   const dalga = Math.sin(t * 18) * (1 - inis) * Math.max(havalan, kacis * .75);
-  return kollar(isk, p, elHali('gard').map(([a, b], i) => [
+  return kollar(isk, p, g.eller.map(([a, b], i) => [
     ara(a, ELLER.dus[i][0], havalan), ara(b, ELLER.dus[i][1], havalan) + dalga * (i ? -.27 : .22),
   ]), [], havalan, t);
 }
@@ -700,8 +950,9 @@ function kamera(pozlar, iskeletler, yakin) {
   return { x: (sol + sag) / 2, y: (ust + alt) / 2, en: Math.max(266 - 16 * yakin, sag - sol + 38, alt - ust + 38) };
 }
 
-export function raundKur(raunt, iskA, iskB) {
+export function raundKur(raunt, iskA, iskB, { huyA = 'boyasiz', huyB = 'boyasiz' } = {}) {
   const iskeletler = [iskA, iskB], olaylar = [], planlar = [];
+  const huylar = [huyA || 'boyasiz', huyB || 'boyasiz'];
   const sayfa = raunt.bitis === 'sayfa';
   const kazanan = raunt.kazanan === 'a' ? 0 : 1;
   const yonDis = kazanan === 0 ? 1 : -1;
@@ -717,14 +968,16 @@ export function raundKur(raunt, iskA, iskB) {
     planlar.push(plan);
     olay(zaman + .10, 'kart', null, (bas[0] + bas[1]) / 2, -48, 0, i, { sahne: plan.ad });
     for (const k of plan.temaslar) {
-      const p = adimPozlari(plan, iskeletler, k.t);
+      const p = adimPozlari(plan, iskeletler, k.t, huylar, zaman + k.t);
       for (const [j, h] of k.temas.entries()) {
         const temas = h.bacaga ? p[h.diger].bacak[1].diz : dunya(p[h.diger], ...h.yer);
-        const once = adimPozlari(plan, iskeletler, k.t - .08)[h.kim];
+        const izAn = Math.max(0, k.t - k.atisSure);
+        const once = adimPozlari(plan, iskeletler, izAn, huylar, zaman + izAn)[h.kim];
         const izBas = h.uzuv === 'ayak' ? once.bacak[1].uc : h.uzuv === 'omuz' ? once.kol[1].omuz : once.kol[h.kol].el;
         olay(zaman + k.t, k.sonDarbe && j === 0 ? plan.olay : 'darbe', k.sonDarbe && j === 0 ? adim.kazanan : h.kim ? 'b' : 'a',
           temas.x, temas.y, k.guc, i, { sahne: plan.ad, uzuv: h.uzuv, vuran: h.kim, hedef: h.diger,
             kol: h.kol, yer: h.yer, bacaga: h.bacaga, havada: h.havada, izBas, don: k.don, hareket: k.hareket,
+            n: k.n, sonDarbe: k.sonDarbe, dusuren: dusuren && k.sonDarbe,
             ...(plan.atis && k.sonDarbe ? { tasima: plan.atis.yere - k.t } : {}) });
       }
     }
@@ -749,16 +1002,26 @@ export function raundKur(raunt, iskA, iskB) {
     if (s < zaman) {
       const plan = planlar[i];
       const yerel = s - i * ADIM_SURE;
-      pozlar = adimPozlari(plan, iskeletler, yerel);
+      pozlar = adimPozlari(plan, iskeletler, yerel, huylar, s);
       const sonDarbe = plan.temaslar.at(-1);
       yakin = gec(yerel, sonDarbe.t - .27, sonDarbe.t) *
-        (1 - gec(yerel, sonDarbe.t + sonDarbe.don, sonDarbe.t + .5)) * (plan.dusuren ? 1.6 : 1);
+        (1 - gec(yerel, sonDarbe.t + sonDarbe.don, sonDarbe.t + sonDarbe.don + .35)) * (plan.dusuren ? 1.6 : 1);
 
     } else {
       const yerel = s - zaman;
-      pozlar = iskeletler.map((isk, j) => raunt.kazanan
-        ? finalPozu(isk, bas[j], j ? -1 : 1, yerel, j === kazanan, tur[j] * (j ? -1 : 1), sayfa, yonDis)
-        : kollar(isk, poz(isk, bas[j], j ? -1 : 1, { aci: tur[j] * (j ? -1 : 1), hal: 'bakisma' }), ELLER.gard));
+      pozlar = iskeletler.map((isk, j) => {
+        if (raunt.kazanan) {
+          return finalPozu(isk, bas[j], j ? -1 : 1, yerel, j === kazanan, tur[j] * (j ? -1 : 1), sayfa, yonDis, huylar[j], s);
+        }
+        const g = HUY_GARD[huylar[j]] ?? HUY_GARD.boyasiz;
+        const p = poz(isk, bas[j], j ? -1 : 1, {
+          aci: tur[j] * (j ? -1 : 1) + (j ? -1 : 1) * g.aci, cok: g.cok, kalk: g.kalk, sx: g.sx, sy: g.sy, hal: 'bakisma',
+        });
+        p.titreme = { x: 0, y: 0 };
+        p.isaret = null;
+        p.isaretFaz = s;
+        return kollar(isk, p, g.eller);
+      });
       if (sayfa && yerel <= YAPRAK_SON) yaprak = { u: oran(yerel, YAPRAK_BAS, YAPRAK_SON), yon: yonDis };
     }
     const [a, b] = pozlar;

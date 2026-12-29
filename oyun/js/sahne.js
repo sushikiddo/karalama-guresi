@@ -63,16 +63,16 @@ export function yuzCiz(ctx, isk, poz, huy = 'boyasiz') {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // Aşık huyunda veya sevinçte pembe yanak allığı
-  if (huy === 'asik' || hal === 'sevinc') {
-    ctx.fillStyle = 'rgba(234, 108, 156, 0.36)';
+  // Aşık huyunda, utangaçlıkta veya sevinçte pembe yanak allığı
+  if (huy === 'asik' || hal === 'sevinc' || hal === 'utangac') {
+    ctx.fillStyle = hal === 'utangac' ? 'rgba(234, 108, 156, 0.56)' : 'rgba(234, 108, 156, 0.36)';
     for (const g of [sol, sag]) {
       ctx.beginPath();
       ctx.ellipse(
         g.x + (g === sol ? -g.rx * 0.9 : g.rx * 0.9),
         g.y + g.ry * 1.15,
-        g.rx * 0.85,
-        g.rx * 0.45,
+        g.rx * (hal === 'utangac' ? 1.05 : 0.85),
+        g.rx * (hal === 'utangac' ? 0.58 : 0.45),
         0,
         0,
         Math.PI * 2,
@@ -110,13 +110,13 @@ export function yuzCiz(ctx, isk, poz, huy = 'boyasiz') {
       ctx.stroke();
       continue;
     }
-    if (hal === 'sevinc') {
-      // Sevinçte gülen yay gözler ^ ^
+    if ((hal === 'sevinc' && tip !== 'saskin') || hal === 'utangac') {
+      // Sevinçte ve utangaçlıkta gülen yay gözler ^ ^
       ctx.strokeStyle = '#1e1b18';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(g.x - rx * 0.85, g.y + ry * 0.15);
-      ctx.quadraticCurveTo(g.x, g.y - ry * 0.72, g.x + rx * 0.85, g.y + ry * 0.15);
+      ctx.quadraticCurveTo(g.x, g.y - ry * (hal === 'utangac' ? 0.48 : 0.72), g.x + rx * 0.85, g.y + ry * 0.15);
       ctx.stroke();
       continue;
     }
@@ -241,7 +241,7 @@ export function yuzCiz(ctx, isk, poz, huy = 'boyasiz') {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-  } else if (hal === 'sevinc') {
+  } else if (hal === 'sevinc' && tip !== 'saskin') {
     // Kocaman açık gülen ağız!
     ctx.fillStyle = '#e24640';
     ctx.beginPath();
@@ -250,6 +250,13 @@ export function yuzCiz(ctx, isk, poz, huy = 'boyasiz') {
     ctx.quadraticCurveTo(agizX, agizY + 11.5, agizX - agizW * 1.15, agizY - 1.5);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+  } else if (hal === 'utangac') {
+    // Küçük utangaç dalgalı gülümseme
+    ctx.beginPath();
+    ctx.moveTo(agizX - agizW * 0.6, agizY + 0.5);
+    ctx.quadraticCurveTo(agizX - agizW * 0.2, agizY + 4.5, agizX, agizY + 1.5);
+    ctx.quadraticCurveTo(agizX + agizW * 0.2, agizY + 4.5, agizX + agizW * 0.6, agizY + 0.5);
     ctx.stroke();
   } else if (hal === 'atil' || hal === 'celme') {
     // Saldırırken bağırıyor!
@@ -395,6 +402,111 @@ export function kolCiz(ctx, kol, yaricap, oran = 1, arka = false, yon = 1) {
   ctx.restore();
 }
 
+// Elle çizilmiş pastel huy işaretleri (emoji, parlama, gradyan yok).
+function huyIsaretiCiz(ctx, isk, poz) {
+  const isaret = poz?.isaret;
+  if (!isaret) return;
+  const faz = poz.isaretFaz ?? 0;
+  const yon = poz.yon ?? 1;
+  const x = poz.x + yon * Math.max(16, (isk?.en ?? 50) * 0.38);
+  const y = poz.y - (isk?.boy ?? 60) * 0.54 - 6;
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (isaret === 'kalp') {
+    // Rakibe doğru süzülen elle çizilmiş pembe pastel kalp
+    const u = (faz * 0.75) % 1;
+    const kx = x + yon * (4 + u * 20);
+    const ky = y - 4 - u * 16 + Math.sin(u * Math.PI * 2) * 3;
+    const s = (0.8 + Math.sin(u * Math.PI) * 0.35) * 8.5;
+    ctx.globalAlpha = Math.sin(u * Math.PI) * 0.96;
+    ctx.translate(kx, ky);
+    ctx.rotate(yon * 0.16);
+    ctx.fillStyle = '#f39ebc';
+    ctx.strokeStyle = '#bf3e72';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.75);
+    ctx.bezierCurveTo(-s * 1.2, s * 0.05, -s * 1.1, -s * 0.95, 0, -s * 0.32);
+    ctx.bezierCurveTo(s * 1.1, -s * 0.95, s * 1.2, s * 0.05, 0, s * 0.75);
+    ctx.fill();
+    ctx.stroke();
+  } else if (isaret === 'ter') {
+    // Dertli şakak ter damlası (elle çizilmiş mavi damla)
+    const u = (faz * 0.6) % 1;
+    const dx = poz.x - yon * Math.max(12, (isk?.en ?? 50) * 0.34);
+    const dy = y + 4 + u * 8;
+    ctx.globalAlpha = 0.85 * (1 - u * 0.35);
+    ctx.translate(dx, dy);
+    ctx.fillStyle = '#b4daf7';
+    ctx.strokeStyle = '#2b6cb0';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(0, -5.5);
+    ctx.quadraticCurveTo(4.2, 1.2, 0, 5.2);
+    ctx.quadraticCurveTo(-4.2, 1.2, 0, -5.5);
+    ctx.fill();
+    ctx.stroke();
+  } else if (isaret === 'ofke') {
+    // Kızgın: baş yanında 3 kısa öfke/buhar çizgisi
+    const atim = 0.85 + Math.abs(Math.sin(faz * 9)) * 0.3;
+    ctx.translate(x - yon * 2, y - 2);
+    ctx.scale(yon * atim, atim);
+    ctx.strokeStyle = '#c8342e';
+    ctx.lineWidth = 2.1;
+    for (const [ax, ay, bx, by] of [[-5, 2, -2, -5], [0, 3, 4, -5], [4, 5, 9, 1]]) {
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+    }
+  } else if (isaret === 'nota') {
+    // Neşeli: minik elle çizilmiş müzik notası
+    const hop = Math.sin(faz * 7.5) * 4;
+    ctx.translate(x + yon * 2, y - 4 - Math.abs(hop));
+    ctx.rotate(Math.sin(faz * 5) * 0.18);
+    ctx.fillStyle = '#e5a424';
+    ctx.strokeStyle = '#1e1b18';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(-2, 4, 3.4, 2.5, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(1, 3.5);
+    ctx.lineTo(1, -7);
+    ctx.quadraticCurveTo(6.5, -6, 5.5, -1.5);
+    ctx.stroke();
+  } else if (isaret === 'soru') {
+    // Gizemli: baş üstünde elle çizilmiş üç küçük nokta (...)
+    ctx.translate(poz.x, y - 6);
+    ctx.fillStyle = '#2e2b29';
+    for (let i = -1; i <= 1; i++) {
+      const a = 0.35 + 0.65 * Math.max(0, Math.sin(faz * 3.5 - i * 0.9));
+      ctx.globalAlpha = a;
+      ctx.beginPath();
+      ctx.arc(i * 6.5, Math.sin(faz * 3.5 - i) * 1.4, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (isaret === 'kivilcim') {
+    // Kıskanç: baş yanında yeşil keskin bakış çizgileri
+    const atim = 0.8 + 0.25 * Math.sin(faz * 6);
+    ctx.globalAlpha = 0.92;
+    ctx.translate(x + yon * 3, y - 2);
+    ctx.scale(yon * atim, atim);
+    ctx.strokeStyle = '#26753a';
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.moveTo(-2, -5); ctx.lineTo(9, -8);
+    ctx.moveTo(-1, 0);  ctx.lineTo(10, 0);
+    ctx.moveTo(-2, 5);  ctx.lineTo(8, 7);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function karakterCiz(ctx, sprite, isk, poz, huy = 'boyasiz') {
   if (!sprite || !poz) return;
 
@@ -410,6 +522,11 @@ export function karakterCiz(ctx, sprite, isk, poz, huy = 'boyasiz') {
     ctx.restore();
   }
 
+  const tx = poz.titreme?.x || 0;
+  const ty = poz.titreme?.y || 0;
+  ctx.save();
+  if (tx || ty) ctx.translate(tx, ty);
+
   bacaklariCiz(ctx, poz);
   const burulu = poz.burgu > .5;
   if (!burulu) kolCiz(ctx, poz.kol?.[0], isk.elBoy, poz.kolOran, true, poz.yon);
@@ -424,6 +541,8 @@ export function karakterCiz(ctx, sprite, isk, poz, huy = 'boyasiz') {
   ctx.restore();
   if (burulu) kolCiz(ctx, poz.kol?.[0], isk.elBoy, poz.kolOran, false, poz.yon);
   kolCiz(ctx, poz.kol?.[1], isk.elBoy, poz.kolOran, false, poz.yon);
+  huyIsaretiCiz(ctx, isk, poz);
+  ctx.restore();
 }
 
 // ==================== TEK SEFERLİK PASTEL SAHNE DOKUSU ====================
@@ -973,8 +1092,16 @@ export function sahneKur(tuval) {
 
     const kucuk = tur === 'darbe' || tur === 'bakisma';
     if (olay.izBas && Math.hypot(ox - olay.izBas.x, oy - olay.izBas.y) > 3) {
-      parcaciklar.push({ tip: 'iz', x: ox, y: oy, bas: olay.izBas, renk: tur === 'celme' ? '#578e68' : '#b8684e',
-        vx: 0, vy: 0, yas: 0, omur: .21, boy: kucuk ? 1.5 : 2.8 });
+      const belirleyici = !!olay.sonDarbe && !kucuk;
+      const izRenk = tur === 'celme' ? '#41a659'
+        : olay.vuran === 0 ? '#d96a64'
+        : olay.vuran === 1 ? '#5b93c4'
+        : '#b8684e';
+      parcaciklar.push({
+        tip: 'iz', x: ox, y: oy, bas: olay.izBas, renk: izRenk,
+        vx: 0, vy: 0, yas: 0, omur: belirleyici ? .30 : .18,
+        boy: belirleyici ? 4.2 : kucuk ? 1.8 : 2.8, belirleyici,
+      });
     }
     const renkAdlari = Object.keys(RENKLER);
     const adet = kucuk ? 2 : tur === 'dusus' ? 14 : tur === 'carpma' ? 10 : 7;
@@ -1032,14 +1159,31 @@ export function sahneKur(tuval) {
       ctx.globalAlpha = Math.max(0, k);
       ctx.translate(p.x, p.y);
       if (p.tip === 'iz') {
-        ctx.strokeStyle = p.renk;
+        // Kısa, pastel, elle çizilmiş yumruk/tekme hız izi (parlama ve gradyan yok)
         const dx = p.bas.x - p.x, dy = p.bas.y - p.y;
-        for (const d of [-4, 0, 4]) {
-          ctx.lineWidth = p.boy;
+        const seritler = p.belirleyici ? [-7.5, -2.5, 2.5, 7.5] : [-3.5, 0, 3.5];
+        const kavis = p.belirleyici ? -7 : -3;
+        ctx.lineCap = 'round';
+        for (let s = 0; s < seritler.length; s++) {
+          const d = seritler[s];
+          const kal = p.boy * (s === 1 || s === 2 ? 1 : 0.68);
+          ctx.strokeStyle = p.renk;
+          ctx.lineWidth = kal;
           ctx.beginPath();
-          ctx.moveTo(dx, dy + d);
-          ctx.quadraticCurveTo(dx * .37, dy * .5 + d * 1.5, -dx * .07, d);
+          ctx.moveTo(dx * (0.96 - Math.abs(d) * 0.018), dy * 0.96 + d);
+          ctx.quadraticCurveTo(dx * 0.44, dy * 0.46 + d * 1.35 + kavis, -dx * 0.06, d * 0.6);
           ctx.stroke();
+          // Pastel boya dişi hissi için ince kâğıt kesintisi
+          if (p.belirleyici) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+            ctx.lineWidth = Math.max(0.9, kal * 0.30);
+            ctx.setLineDash([4, 7]);
+            ctx.beginPath();
+            ctx.moveTo(dx * 0.86, dy * 0.86 + d);
+            ctx.quadraticCurveTo(dx * 0.44, dy * 0.46 + d * 1.35 + kavis, 0, d * 0.6);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
         }
       } else if (p.tip === 'yildiz') {
         ctx.fillStyle = p.renk;

@@ -8,7 +8,7 @@ import { adTak } from '../oyun/js/ad.js';
 import { botHamle, HAMLELER, raunt, yener } from '../oyun/js/dovus.js';
 import { iskelet, solveTwoBoneIK } from '../oyun/js/iskelet.js';
 import { KADRO } from '../oyun/js/kadro.js';
-import { ADIM_SURE, DOGUS_SURE, dogus, MASA, raundKur, SAYFA } from '../oyun/js/koreografi.js';
+import { ADIM_SURE, bekle, DOGUS_SURE, dogus, MASA, raundKur, SAYFA } from '../oyun/js/koreografi.js';
 
 const resim = (...cizgiler) => ({ cizgiler, boyalar: [] });
 const halka = (w, h = w) => Array.from({ length: 65 }, (_, i) => {
@@ -460,5 +460,125 @@ test('gözler topuz, kulak ve ponpona değil kafaya oturur', () => {
   for (const karakter of KADRO) {
     const [sol, sag] = iskelet(karakter.resim).gozler;
     assert.ok(sol.rx >= 2.5 && sag.x > sol.x, karakter.ad + JSON.stringify(sol));
+  }
+});
+
+test('donma süresi darbe ve karakter ağırlığına göre artar, vurulan titrer, gerilme okunur', () => {
+  const hafif = iskelet(sekiller[1]); // nokta (düşük ağırlık)
+  const agir = iskelet(sekiller[2]);  // yuvarlak (yüksek ağırlık)
+  assert.ok(agir.guc.agirlik > hafif.guc.agirlik);
+
+  const oyunAgir = raundKur(raunt(agir.guc, hafif.guc, tekrar('atil'), tekrar('celme')), agir, hafif);
+  const oyunHafif = raundKur(raunt(hafif.guc, agir.guc, tekrar('atil'), tekrar('celme')), hafif, agir);
+
+  // İlk adım (düşürmeyen): yoklama (~3 kare) < orta (~6 kare) < belirleyici (10-12 kare)
+  const adim0 = oyunAgir.olaylar.filter((o) => o.adim === 0 && o.uzuv);
+  const yokla = adim0.find((o) => o.n === 0);
+  const orta = adim0.find((o) => o.n === 1);
+  const belirleyici = adim0.find((o) => o.sonDarbe);
+  assert.ok(yokla && orta && belirleyici);
+  assert.ok(yokla.don >= 2.5 / 60 && yokla.don <= 3.6 / 60, 'yoklama: ' + yokla.don * 60);
+  assert.ok(orta.don >= 5.2 / 60 && orta.don <= 6.8 / 60, 'orta: ' + orta.don * 60);
+  assert.ok(belirleyici.don >= 10 / 60 - 1e-4 && belirleyici.don <= 12 / 60 + 1e-4, 'belirleyici: ' + belirleyici.don * 60);
+  assert.ok(yokla.don < orta.don && orta.don < belirleyici.don);
+
+  // Maçı düşüren belirleyici darbe en çok 14 kare ve düşürmeyenden uzun
+  const dusuren = oyunAgir.olaylar.find((o) => o.dusuren);
+  assert.ok(dusuren);
+  assert.ok(dusuren.don > belirleyici.don && dusuren.don <= 14 / 60 + 1e-6, 'dusuren: ' + dusuren.don * 60);
+
+  // Ağır karakterin belirleyici donması hafif karakterden uzun
+  const belirleyiciHafif = oyunHafif.olaylar.find((o) => o.adim === 0 && o.sonDarbe);
+  assert.ok(belirleyici.don > belirleyiciHafif.don);
+
+  // Donma sırasında vurulan çok az titrer, vuran kıpırdamaz
+  const donOrta = oyunAgir.an(belirleyici.t + belirleyici.don * 0.42);
+  const vuran = belirleyici.vuran === 0 ? donOrta.a : donOrta.b;
+  const vurulan = belirleyici.hedef === 0 ? donOrta.a : donOrta.b;
+  assert.equal(Math.hypot(vuran.titreme.x, vuran.titreme.y), 0);
+  const tit = Math.hypot(vurulan.titreme.x, vurulan.titreme.y);
+  assert.ok(tit > 0.2 && tit < 4, 'titreşim: ' + tit);
+
+  // Belirleyici darbeden önce en az 0.12 sn sabit gerilme pozu
+  const g1 = oyunAgir.an(belirleyici.t - 0.18)[belirleyici.vuran === 0 ? 'a' : 'b'];
+  const g2 = oyunAgir.an(belirleyici.t - 0.06)[belirleyici.vuran === 0 ? 'a' : 'b'];
+  assert.equal(g1.hal, 'hazirlan');
+  assert.equal(g2.hal, 'hazirlan');
+  assert.ok(fark(g1, g2) < 1e-6);
+});
+
+test('her huy çifti sürekli, zemin üstünde, aynı konumda ve aynalanabilir', () => {
+  const HUYLAR = ['kizgin', 'neseli', 'dertli', 'kiskanc', 'asik', 'gizemli', 'boyasiz'];
+  const iskA = iskelet(sekiller[2]);
+  const iskB = iskelet(sekiller[4]);
+  const mantik = raunt(iskA.guc, iskB.guc, ['atil', 'celme', 'dur'], ['celme', 'dur', 'atil']);
+  const baz = raundKur(mantik, iskA, iskB);
+
+  for (const huyA of HUYLAR) {
+    for (const huyB of HUYLAR) {
+      const oyun = raundKur(mantik, iskA, iskB, { huyA, huyB });
+      assert.equal(oyun.sure, baz.sure);
+      let once = oyun.an(0);
+      for (let k = 1; k <= Math.ceil(oyun.sure * 60); k++) {
+        const t = k / 60;
+        const simdi = oyun.an(t);
+        const ref = baz.an(t);
+        sonlu(simdi);
+        for (const kim of ['a', 'b']) {
+          const p = simdi[kim], o = once[kim];
+          const mesaj = huyA + '/' + huyB + ' ' + kim + ' t=' + t.toFixed(2);
+          // Huy gövde x konumunu değiştirmez
+          assert.ok(Math.abs(p.x - ref[kim].x) < 1e-6, mesaj + ' konum farkı');
+          assert.ok(fark(p, o) <= 14, mesaj + ' gövde hızı ' + fark(p, o));
+          assert.ok(Math.abs(p.aci - o.aci) <= 0.5, mesaj + ' açı');
+          for (const [ci, kol] of p.kol.entries()) {
+            assert.ok(fark(kol.el, o.kol[ci].el) < 53, mesaj + ' yumruk');
+            for (const nokta of [kol.dirsek, kol.el]) {
+              assert.ok(nokta.y <= (Math.abs(nokta.x) <= SAYFA ? 0 : MASA) + 1e-6, mesaj + ' kol zemin');
+            }
+          }
+          for (const b of p.bacak) {
+            for (const nokta of [b.diz, b.bilek, b.uc]) {
+              assert.ok(nokta.y <= (Math.abs(nokta.x) <= SAYFA ? 0 : MASA) + 1e-6, mesaj + ' bacak zemin');
+            }
+          }
+        }
+        once = simdi;
+      }
+    }
+  }
+
+  // Huy çiftleri a/b yer değiştirince aynalanır
+  const mantikTers = raunt(iskB.guc, iskA.guc, ['celme', 'dur', 'atil'], ['atil', 'celme', 'dur']);
+  const sol = raundKur(mantik, iskA, iskB, { huyA: 'kizgin', huyB: 'asik' });
+  const sag = raundKur(mantikTers, iskB, iskA, { huyA: 'asik', huyB: 'kizgin' });
+  for (const t of [0, 0.35, 1.85, 3.4, 5.2, sol.sure - 0.5]) {
+    const p = sol.an(t).a, q = sag.an(t).b;
+    assert.ok(Math.abs(p.x + q.x) < 1e-8 && Math.abs(p.y - q.y) < 1e-8);
+    assert.ok(Math.abs(p.aci + q.aci) < 1e-8);
+    assert.ok(Math.abs(p.titreme.x + q.titreme.x) < 1e-8);
+  }
+});
+
+test('huyların gard pozları birbirinden ölçülür biçimde farklıdır', () => {
+  const HUYLAR = ['kizgin', 'neseli', 'dertli', 'kiskanc', 'asik', 'gizemli', 'boyasiz'];
+  const isk = iskelet(sekiller[2]);
+  const mantik = raunt(isk.guc, isk.guc, tekrar('atil'), tekrar('celme'));
+  const pozlar = HUYLAR.map((huy) => raundKur(mantik, isk, isk, { huyA: huy, huyB: 'boyasiz' }).an(0).a);
+  const beklemeler = HUYLAR.map((huy) => bekle(isk, 0, 1, 0.4, huy));
+
+  const gardFarki = (p, q) =>
+    Math.abs(p.aci - q.aci) * 40 +
+    Math.abs(p.y - q.y) +
+    fark(p.kol[0].el, q.kol[0].el) +
+    fark(p.kol[1].el, q.kol[1].el);
+
+  for (let i = 0; i < HUYLAR.length; i++) {
+    for (let j = i + 1; j < HUYLAR.length; j++) {
+      const df = gardFarki(pozlar[i], pozlar[j]);
+      assert.ok(df > 8, HUYLAR[i] + ' vs ' + HUYLAR[j] + ' gard farkı: ' + df);
+      const db = gardFarki(beklemeler[i], beklemeler[j]);
+      assert.ok(db > 8, HUYLAR[i] + ' vs ' + HUYLAR[j] + ' bekle farkı: ' + db);
+    }
   }
 });

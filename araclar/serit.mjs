@@ -1,5 +1,5 @@
 // Dövüşü kare kare tek görüntüye döker: node araclar/serit.mjs
-// Tek eşleşme: node araclar/serit.mjs --mac atil-celme  ·  seçenekler: --liste
+// Tek eşleşme: node araclar/serit.mjs --mac atil-celme --huy kizgin,asik --yakin  ·  seçenekler: --liste
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -32,6 +32,11 @@ const MAC = {
   'masaya': ['cizgi', 'daginik', ['atil', 'dur', 'celme'], ['dur', 'atil', 'atil']],
 };
 const secim = process.argv.indexOf('--mac');
+const huyArg = process.argv.indexOf('--huy');
+const huylarSecim = huyArg >= 0 && process.argv[huyArg + 1]
+  ? process.argv[huyArg + 1].split(',').map((s) => s.trim()).filter(Boolean)
+  : null;
+const yakinMod = process.argv.includes('--yakin');
 if (process.argv.includes('--liste')) {
   console.log(Object.keys(MAC).join('\n'));
   process.exit(0);
@@ -42,19 +47,31 @@ if (eslesmeler.some(([, m]) => !m)) {
 }
 const sayfa = `<canvas id=c></canvas><script type=module>
 import {iskelet} from './js/iskelet.js'; import {raundKur,dogus} from './js/koreografi.js'; import {raunt} from './js/dovus.js';
-import {KADRO} from './js/kadro.js'; import {karakterSpriteHazirla} from './js/pastel.js'; import {sahneKur} from './js/sahne.js';
+import {adTak} from './js/ad.js'; import {KADRO} from './js/kadro.js'; import {karakterSpriteHazirla} from './js/pastel.js'; import {sahneKur} from './js/sahne.js';
 const R=${JSON.stringify(R)}, W=220, H=220;
-window.serit=async([ad1,ad2,ha,hb],adim)=>{
-  const kur=(ad)=>{const resim=ad.startsWith('kadro')?KADRO[ad[5]].resim:R[ad]; const isk=iskelet(resim); return {isk,sprite:karakterSpriteHazirla(resim,isk),huy:'kizgin'}};
-  const A=kur(ad1),B=kur(ad2), r=raunt(A.isk.guc,B.isk.guc,ha,hb), k=raundKur(r,A.isk,B.isk);
+window.serit=async([ad1,ad2,ha,hb],adim,huylar,yakin)=>{
+  const kur=(ad,ozelHuy)=>{const resim=ad.startsWith('kadro')?KADRO[ad[5]].resim:R[ad]; const isk=iskelet(resim); return {isk,sprite:karakterSpriteHazirla(resim,isk),huy:ozelHuy||adTak(resim).huy}};
+  const hA=huylar?.[0]||null, hB=huylar?.[1]||huylar?.[0]||null;
+  const A=kur(ad1,hA),B=kur(ad2,hB), r=raunt(A.isk.guc,B.isk.guc,ha,hb), k=raundKur(r,A.isk,B.isk,{huyA:A.huy,huyB:B.huy});
   const t2=document.createElement('canvas'); t2.style.cssText='position:fixed;left:0;top:0;width:'+W+'px;height:'+H+'px'; document.body.append(t2);
   const s=sahneKur(t2); s.boyutla?.();
-  const kareler=[['d',1.55],['d',1.95],['d',2.55]];
-  const cevrim=new Set([k.sure,...k.olaylar.filter(o=>o.uzuv).map(o=>o.t)]);
-  for(let i=0;i*adim<=k.sure;i++)cevrim.add(i*adim);
-  for(const t of [...cevrim].sort((a,b)=>a-b))if(t>(kareler.at(-1)[0]==='f'?kareler.at(-1)[1]+.001:-1))kareler.push(['f',t]);
-  const c=document.getElementById('c'); const n=12; c.width=n*W; c.height=Math.ceil(kareler.length/n)*H; const x=c.getContext('2d');
-  let olayIdx=0, once=0;
+  let kareler=[];
+  let hedefDarbe=null;
+  if(yakin){
+    hedefDarbe=k.olaylar.find(o=>o.sonDarbe&&o.uzuv)||k.olaylar.find(o=>o.uzuv);
+    const bas=Math.max(0,hedefDarbe.t-0.24), son=Math.min(k.sure,hedefDarbe.t+(hedefDarbe.don||0.18)+0.32);
+    for(let f=0;bas+f/60<=son+1e-6;f++) kareler.push(['f',bas+f/60]);
+  }else{
+    kareler=[['d',1.55],['d',1.95],['d',2.55]];
+    const cevrim=new Set([k.sure,...k.olaylar.filter(o=>o.uzuv).map(o=>o.t)]);
+    for(let i=0;i*adim<=k.sure;i++)cevrim.add(i*adim);
+    for(const t of [...cevrim].sort((a,b)=>a-b))if(t>(kareler.at(-1)[0]==='f'?kareler.at(-1)[1]+.001:-1))kareler.push(['f',t]);
+  }
+  const c=document.getElementById('c'); const n=yakin?10:12; c.width=n*W; c.height=Math.ceil(kareler.length/n)*H; const x=c.getContext('2d');
+  let olayIdx=0, once=yakin?Math.max(0,kareler[0][1]-1/60):0;
+  if(yakin){
+    while(olayIdx<k.olaylar.length && k.olaylar[olayIdx].t<kareler[0][1]-0.001) olayIdx++;
+  }
   kareler.forEach(([m,t],i)=>{ const p=m==='f'?k.an(t):{a:dogus(A.isk,-70,1,t),b:dogus(B.isk,70,-1,t),kamera:{x:0,y:-20,en:300},yaprak:null};
     let dt=m==='f'?t-once:0;
     if(m==='f')while(olayIdx<k.olaylar.length && k.olaylar[olayIdx].t<=t+.0001){
@@ -62,9 +79,17 @@ window.serit=async([ad1,ad2,ha,hb],adim)=>{
     }
     s.ciz({a:{...A,poz:p.a},b:{...B,poz:p.b},kamera:p.kamera,yaprak:p.yaprak},dt);
     if(m==='f')once=t;
-    x.drawImage(t2,(i%n)*W,Math.floor(i/n)*H,W,H); x.fillStyle='#000'; x.font='16px sans-serif'; x.fillText(m+t.toFixed(2),(i%n)*W+6,Math.floor(i/n)*H+18);
+    const gx=(i%n)*W, gy=Math.floor(i/n)*H;
+    x.drawImage(t2,gx,gy,W,H);
+    let etiket=m+t.toFixed(yakin?3:2);
+    if(yakin&&hedefDarbe){
+      const evre=t<hedefDarbe.t-0.05?'GERIL':t<hedefDarbe.t?'ATIS':t<=hedefDarbe.t+hedefDarbe.don?'DON':'SONRA';
+      etiket='#'+i+' '+t.toFixed(3)+' '+evre;
+    }
+    x.fillStyle='rgba(255,255,255,.78)'; x.fillRect(gx+2,gy+2,yakin?150:68,20);
+    x.fillStyle='#000'; x.font='13px sans-serif'; x.fillText(etiket,gx+6,gy+16);
   });
-  t2.remove(); return c.toDataURL('image/jpeg',.8);
+  t2.remove(); return c.toDataURL('image/jpeg',.82);
 };
 // Telefon boyutunda (390x844, 2x) bir dövüşün kare çizim süreleri (ms)
 window.sure=async()=>{ const kur=i=>{const resim=KADRO[i].resim,isk=iskelet(resim);return {isk,sprite:karakterSpriteHazirla(resim,isk),huy:'kizgin'}};
@@ -112,8 +137,9 @@ try {
     await gonder('Emulation.clearDeviceMetricsOverride');
   }
   for (const [id, m] of eslesmeler) {
-    const veri = await js(`serit(${JSON.stringify(m)},0.1)`);
-    if (veri) { fs.writeFileSync(`ekran/serit-${id}.jpg`, Buffer.from(veri.split(',')[1], 'base64')); console.log(id); }
+    const veri = await js(`serit(${JSON.stringify(m)},0.1,${JSON.stringify(huylarSecim)},${JSON.stringify(yakinMod)})`);
+    const ek = (huylarSecim ? '-' + huylarSecim.join('_') : '') + (yakinMod ? '-yakin' : '');
+    if (veri) { fs.writeFileSync(`ekran/serit-${id}${ek}.jpg`, Buffer.from(veri.split(',')[1], 'base64')); console.log(id + ek); }
   }
 } finally {
   b.kill(); server.close();
