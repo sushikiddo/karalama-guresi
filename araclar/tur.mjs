@@ -52,7 +52,8 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const baseUrl = `http://127.0.0.1:${server.address().port}`;
+const adresNo = process.argv.indexOf('--adres'); // yayındaki oyunu denemek için: --adres https://...
+const baseUrl = adresNo > 0 ? process.argv[adresNo + 1].replace(/\/$/, '') : `http://127.0.0.1:${server.address().port}`;
 
 const chrome = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
