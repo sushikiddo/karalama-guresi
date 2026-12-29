@@ -1,6 +1,8 @@
 // Karalama Güreşi: 4 boyutta baştan sona tarayıcı turu (paket kurmadan Node HTTP + CDP WebSocket).
 // Kullanım: node araclar/tur.mjs
 import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
+import os from 'node:os';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -69,13 +71,6 @@ if (!chrome) {
 const ekranDir = path.resolve('ekran');
 fs.mkdirSync(ekranDir, { recursive: true });
 
-// Eski ekran görüntülerini temizle
-for (const f of fs.readdirSync(ekranDir)) {
-  if (f.endsWith('.jpg') || f.endsWith('.png')) {
-    try { fs.unlinkSync(path.join(ekranDir, f)); } catch {}
-  }
-}
-
 const TURLAR = [
   { ad: 'tel-dik', w: 390, h: 844, mobil: true, mod: 'tek' },
   { ad: 'tel-dik-iki', w: 390, h: 844, mobil: true, mod: 'iki' },
@@ -86,8 +81,8 @@ const TURLAR = [
 
 let toplamHata = 0;
 
-async function turCalistir({ ad, w, h, mobil, mod }) {
-  const profile = fs.mkdtempSync(path.join(ekranDir, '.chrome-'));
+async function tarayiciKur({ ad, w, h, mobil }, oyna) {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'karalama-chrome-'));
   const browser = spawn(
     chrome,
     [
@@ -252,6 +247,25 @@ async function turCalistir({ ad, w, h, mobil, mod }) {
       mobile: mobil,
     });
 
+    const boyut = (width, height) => send('Emulation.setDeviceMetricsOverride', {
+      width, height, deviceScaleFactor: 2, mobile: mobil,
+    });
+    await oyna({ js, send, tikla, cizYol, mouse, ekranCek, bekleEkran, hatalar, boyut });
+  } catch (err) {
+    toplamHata++;
+    console.error(`TUR COKTU [${ad}]:`, err.message, hatalar.join(' | '));
+  } finally {
+    try { ws?.close(); } catch {}
+    try { browser.kill(); } catch {}
+    await sleep(250);
+    try {
+      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    } catch {}
+  }
+}
+
+async function turCalistir({ ad, w, h, mobil, mod }) {
+  await tarayiciKur({ ad, w, h, mobil }, async ({ js, send, tikla, cizYol, mouse, ekranCek, bekleEkran, hatalar }) => {
     await send('Page.navigate', { url: `${baseUrl}/?hiz=8` });
     await bekleEkran('giris');
     await sleep(300);
@@ -452,21 +466,209 @@ async function turCalistir({ ad, w, h, mobil, mod }) {
     } else {
       console.log(`TUR OK [${ad} ${w}x${h} ${mod}]: ${ozet}`);
     }
-  } catch (err) {
-    toplamHata++;
-    console.error(`TUR COKTU [${ad}]:`, err.message, hatalar.join(' | '));
-  } finally {
-    try { ws?.close(); } catch {}
-    try { browser.kill(); } catch {}
-    await sleep(250);
-    try {
-      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
-    } catch {}
+  });
+}
+
+const linkAdres = `${baseUrl}/?hiz=16`;
+const paylasimYok = `
+  Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+  Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+  document.execCommand = () => false;
+`;
+
+async function linkIlkEkran(taraf) {
+  await taraf.send('Page.addScriptToEvaluateOnNewDocument', { source: paylasimYok });
+  await taraf.send('Page.navigate', { url: linkAdres });
+  await taraf.bekleEkran('giris');
+}
+
+async function linkGit(taraf, url, ekran) {
+  // Gerçek hashchange: belgeyi yeniden yüklemeden WhatsApp'tan gelen yeni kâğıt.
+  await taraf.js(`location.hash = ${JSON.stringify(new URL(url).hash)}`);
+  await taraf.bekleEkran(ekran);
+}
+
+async function linkHamle(taraf, hamle) {
+  await taraf.bekleEkran('hamle');
+  for (let i = 0; i < 3; i++) await taraf.tikla(`.hamle-kart[data-hamle="${hamle}"]`);
+  await taraf.tikla('#btn-hamle-tamam');
+}
+
+async function gidenLink(taraf) {
+  await taraf.bekleEkran('bekle');
+  const metin = await taraf.js("document.querySelector('#link-metin').value");
+  const [satir, url, ...kalan] = metin.split('\n');
+  assert.ok(satir && url?.startsWith(linkAdres + '#') && !kalan.length);
+  assert.ok(url.length <= 4000);
+  return url;
+}
+
+async function linkEkranlariCek(taraf, etiket) {
+  for (const [boy, w, h] of [
+    ['tel-dik', 390, 844], ['tel-yatay', 844, 390],
+    ['ipad-dik', 1024, 1366], ['ipad-yatay', 1366, 1024],
+  ]) {
+    await taraf.boyut(w, h);
+    await taraf.ekranCek(`${etiket}-${boy}`, 160);
   }
+  await taraf.boyut(390, 844);
+  await sleep(100);
+}
+
+async function linkliTur() {
+  const telefon = { w: 390, h: 844, mobil: true };
+  await tarayiciKur({ ad: 'link-a', ...telefon }, async (a) => {
+    await tarayiciKur({ ad: 'link-b', ...telefon }, async (b) => {
+      await Promise.all([linkIlkEkran(a), linkIlkEkran(b)]);
+      await a.tikla('#btn-link');
+      await a.bekleEkran('cizim');
+      await a.tikla('#btn-hazir-ver');
+      await a.tikla('#btn-cizim-hazir');
+      await linkHamle(a, 'atil');
+      const davet = await gidenLink(a);
+      assert.equal(await a.js("document.querySelector('#link-metin').value.split('\\n')[0]"),
+        'Sana bir karalama yolladım, kapışalım mı?');
+      await linkGit(a, davet, 'bekle');
+      assert.equal(await a.js('location.hash'), '');
+      await a.tikla('#btn-link-yolla');
+      assert.equal(await gidenLink(a), davet);
+      await linkEkranlariCek(a, 'bekle');
+      for (const [api, ifade] of [
+        ['share', '({ text }) => { window.ileti = text; }'],
+        ['clipboard', '{ writeText(text) { window.ileti = text; } }'],
+      ]) {
+        await a.js(`Object.defineProperty(navigator, '${api}', { value: ${ifade}, configurable: true })`);
+        await a.tikla('#btn-link-yolla');
+        assert.equal(await a.js("window.ileti.split('\\n').at(-1)"), davet);
+        await a.js(`delete window.ileti; Object.defineProperty(navigator, '${api}', { value: undefined, configurable: true })`);
+      }
+      await a.tikla('#btn-bekle-giris');
+      await a.bekleEkran('giris');
+      await linkEkranlariCek(a, 'suren-mac');
+      await a.tikla('#btn-link-devam');
+      await a.bekleEkran('bekle');
+
+      await linkGit(b, davet, 'not');
+      assert.equal(await b.js('location.hash'), '');
+      assert.equal(await b.js("getComputedStyle(document.querySelector('.link-kat-ust')).animationName"), 'kagit-durt');
+      await linkEkranlariCek(b, 'katli-not');
+      await b.tikla('#btn-link-ac');
+      assert.equal(await b.js("document.querySelector('#link-not-davet').textContent"), 'sana meydan okuyor');
+      assert.equal(await b.js("document.querySelector('#link-not-davet').hidden"), false);
+      await linkEkranlariCek(b, 'acik-not');
+      await b.tikla('#btn-link-oku');
+      await b.bekleEkran('cizim');
+      const cizgi = Array.from({ length: 21 }, (_, i) => {
+        const aci = i * Math.PI / 10;
+        return [195 + Math.cos(aci) * 63, 420 + Math.sin(aci) * 53];
+      });
+      await b.cizYol(cizgi);
+      await b.tikla('.boya-dugme[data-renk="mavi"]');
+      await b.mouse('mousePressed', 195, 420, 1);
+      await b.mouse('mouseReleased', 195, 420);
+      await b.tikla('#btn-cizim-hazir');
+      const bAdi = await b.js('__oyun.b.ad');
+      assert.equal(await b.js('__oyun.b.huy'), 'dertli');
+      assert.notEqual(bAdi, await a.js('__oyun.a.ad'));
+      await linkHamle(b, 'celme');
+      await b.bekleEkran('raunt');
+      assert.deepEqual(await b.js('__oyun.skor'), { a: 1, b: 0 });
+      const oynanan = (taraf) => taraf.js('({ a: __oyun.a, b: __oyun.b, hamA: __oyun.hamA, hamB: __oyun.hamB, skor: __oyun.skor })');
+      const ilkRaunt = await oynanan(b);
+
+      // Yollamadan yenile: girişteki kayıt aynı raundu oynatır.
+      await b.send('Page.reload');
+      await b.bekleEkran('giris');
+      await b.tikla('#btn-link-devam');
+      await b.bekleEkran('raunt');
+      assert.deepEqual(await oynanan(b), ilkRaunt);
+      await b.ekranCek('yenilemeden-sonra-raunt');
+
+      // Henüz cevap yollanmamışken bile eski davet hamle ekranını geri açamaz.
+      await linkGit(b, davet, 'dovus');
+      assert.equal(await b.js('location.hash'), '');
+      await b.bekleEkran('raunt');
+      assert.deepEqual(await oynanan(b), ilkRaunt);
+      await b.tikla('#btn-raunt-devam');
+      await b.bekleEkran('cizim');
+      await b.cizYol([[150, 380], [190, 365], [220, 375]]);
+      await b.tikla('#btn-cizim-hazir');
+      await linkHamle(b, 'celme');
+      const yanit = await gidenLink(b);
+      assert.equal(await b.js("document.querySelector('#link-metin').value.split('\\n')[0]"),
+        'Karalama Güreşi’nde sıra sende!');
+      await b.ekranCek('ekli-karalama-bekliyor');
+
+      // Cevap verildikten sonra daveti yeniden açınca aynı cevap korunur.
+      await linkGit(b, davet, 'bekle');
+      assert.equal(await b.js('location.hash'), '');
+      await b.tikla('#btn-link-yolla');
+      assert.equal(await gidenLink(b), yanit);
+      // Belge yeniden yüklenince de ayrı localStorage'daki cevap korunur.
+      await b.send('Page.navigate', { url: `${linkAdres}&yenile=1${new URL(davet).hash}` });
+      await b.bekleEkran('bekle');
+      await b.tikla('#btn-link-yolla');
+      assert.equal(new URL(await b.js("document.querySelector('#link-metin').value.split('\\n').at(-1)")).hash, new URL(yanit).hash);
+
+      await linkGit(a, yanit, 'not');
+      await a.tikla('#btn-link-ac');
+      assert.equal(await a.js("document.querySelector('#link-not-davet').hidden"), true);
+      await a.tikla('#btn-link-oku');
+      await a.bekleEkran('raunt');
+      assert.deepEqual(await a.js('__oyun.skor'), { a: 1, b: 0 });
+      await a.tikla('#btn-raunt-devam');
+      await linkHamle(a, 'atil');
+      await a.bekleEkran('poster');
+      await linkEkranlariCek(a, 'sonuc');
+      await a.tikla('#btn-link-sonuc');
+      const sonuc = await gidenLink(a);
+      await linkGit(b, sonuc, 'not');
+      await b.tikla('#btn-link-ac');
+      await b.tikla('#btn-link-oku');
+      await b.bekleEkran('poster');
+      const ozet = (taraf) => taraf.js('({ a: __oyun.a, b: __oyun.b, skor: __oyun.skor, kazanan: __oyun.kazanan })');
+      const [sol, sag] = await Promise.all([ozet(a), ozet(b)]);
+      assert.deepEqual(sol, sag);
+      assert.deepEqual(sol.skor, { a: 2, b: 0 });
+      assert.equal(sol.kazanan, 'a');
+      assert.equal(sol.b.ad, bAdi);
+      assert.equal(await b.js("document.querySelector('#btn-link-sonuc').hidden"), true);
+
+      await b.tikla('#btn-bir-daha');
+      await linkGit(b, linkAdres + '#bozuk', 'giris');
+      assert.match(await b.js("document.querySelector('#link-uyari').hidden ? '' : document.querySelector('#link-uyari').textContent"), /açılamadı/);
+      await b.ekranCek('bozuk-baglanti');
+
+      await b.send('Page.addScriptToEvaluateOnNewDocument', {
+        source: `Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Kapalı', 'SecurityError'); } });`,
+      });
+      await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      await b.send('Page.navigate', { url: davet });
+      await b.bekleEkran('not');
+      assert.equal(await b.js('location.hash'), new URL(davet).hash);
+      assert.equal(await b.js("getComputedStyle(document.querySelector('.link-kat-ust')).animationName"), 'none');
+      await b.send('Page.reload');
+      await b.bekleEkran('not');
+      assert.equal(await b.js('location.hash'), new URL(davet).hash);
+      await b.tikla('#btn-link-ac');
+      assert.equal(await b.js("matchMedia('(prefers-reduced-motion: reduce)').matches"), true);
+      await b.ekranCek('kayit-kapali');
+      await b.tikla('#btn-link-oku');
+      await b.bekleEkran('cizim');
+      await b.tikla('#btn-hazir-ver');
+      await b.tikla('#btn-cizim-hazir');
+      await linkHamle(b, 'celme');
+      await b.bekleEkran('raunt');
+      assert.deepEqual(await b.js('__oyun.skor'), { a: 1, b: 0 });
+      assert.deepEqual([...a.hatalar, ...b.hatalar], []);
+      console.log(`TUR OK [iki ayrı tarayıcı, linkli maç]: ${sol.a.ad} / ${sol.b.ad}, 2–0; davet ${davet.length}, yanıt ${yanit.length}, sonuç ${sonuc.length} karakter`);
+    });
+  });
 }
 
 try {
-  await Promise.all(TURLAR.map(turCalistir));
+  if (!process.argv.includes('--link')) await Promise.all(TURLAR.map(turCalistir));
+  if (!process.argv.includes('--yerel')) await linkliTur();
 } finally {
   server.close();
 }

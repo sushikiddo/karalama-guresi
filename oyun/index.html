@@ -19,7 +19,45 @@
           <div class="giris-dugmeler">
             <button id="btn-tek" class="dugme dugme-ana" type="button">Tek başıma</button>
             <button id="btn-iki" class="dugme dugme-ikincil" type="button">İki kişi</button>
+            <button id="btn-link" class="dugme dugme-ikincil" type="button">Arkadaşına yolla</button>
           </div>
+          <div id="link-kayitlar" class="link-kayitlar" hidden>
+            <select id="link-kayit-sec" aria-label="Süren maçlar" hidden></select>
+            <button id="btn-link-devam" class="dugme dugme-kucuk dugme-ikincil" type="button">Süren maça dön</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ekran-not" class="ekran ekran-link" aria-label="Gelen kâğıt" hidden>
+      <div class="link-ic">
+        <div id="link-kagit" class="link-kagit">
+          <div id="link-not-icerik" class="link-not-icerik" hidden>
+            <canvas id="link-not-tuval" class="link-tuval" aria-hidden="true"></canvas>
+            <h2 id="link-not-ad" class="link-baslik"></h2>
+            <p id="link-not-davet" class="link-not-davet" hidden>sana meydan okuyor</p>
+            <button id="btn-link-oku" class="dugme dugme-ana" type="button"></button>
+          </div>
+          <div class="link-kat link-kat-ust" aria-hidden="true"></div>
+          <div class="link-kat link-kat-alt" aria-hidden="true"></div>
+          <button id="btn-link-ac" class="link-kat-dugme" type="button">Bir not var<br><strong>Kâğıdı aç</strong></button>
+        </div>
+        <button id="btn-not-giris" class="dugme dugme-kucuk dugme-ikincil" type="button">Girişe dön</button>
+      </div>
+    </section>
+
+    <section id="ekran-bekle" class="ekran ekran-link" aria-label="Bağlantıyı yolla" hidden>
+      <div class="link-ic link-bekle-ic">
+        <canvas id="link-bekle-tuval" class="link-tuval" aria-hidden="true"></canvas>
+        <div class="link-bekle-metin">
+          <h2 id="link-bekle-baslik" class="link-baslik">Sıra arkadaşında</h2>
+          <p id="link-bekle-ad"></p>
+          <div class="link-eylemler">
+            <button id="btn-link-yolla" class="dugme dugme-ana" type="button">Tekrar yolla</button>
+            <button id="btn-bekle-giris" class="dugme dugme-kucuk dugme-ikincil" type="button">Girişe dön</button>
+          </div>
+          <p id="link-paylas-durum" role="status" hidden></p>
+          <textarea id="link-metin" aria-label="Yollanacak ileti" readonly rows="3" spellcheck="false" hidden></textarea>
         </div>
       </div>
     </section>
@@ -236,11 +274,13 @@
           <div class="poster-dugmeler">
             <button id="btn-paylas" class="dugme dugme-ikincil" type="button" hidden>Paylaş</button>
             <a id="btn-indir" class="dugme dugme-ikincil" download="karalama-guresi.png" href="#">İndir</a>
+            <button id="btn-link-sonuc" class="dugme dugme-ikincil" type="button" hidden>Sonucu yolla</button>
             <button id="btn-bir-daha" class="dugme dugme-ana" type="button">Bir daha</button>
           </div>
         </div>
       </div>
     </section>
+    <p id="link-uyari" class="link-uyari" role="status" hidden></p>
   </main>
 
   <script type="module" src="./js/ana.js"></script>

@@ -8,6 +8,8 @@ import { karakterSpriteHazirla, pastelArayuzLekeleriKur, pastelBellegiUnut } fro
 import { cizimKur } from './cizim.js';
 import { sahneKur, karakterCiz, hamlePozuCiz, sahneBellegiUnut, dunyaPastelHazirla } from './sahne.js';
 import { posterUret } from './poster.js';
+import { sadelestir, ekSadelestir, paketle, coz, macCozumle } from './paket.js';
+import { kayitOku, kayitYaz, surenMaclar } from './kayit.js';
 
 const HAMLE_AD = {
   atil: 'Atıl',
@@ -107,6 +109,8 @@ const ekranlar = {
   hamle: document.getElementById('ekran-hamle'),
   dovus: document.getElementById('ekran-dovus'),
   poster: document.getElementById('ekran-poster'),
+  not: document.getElementById('ekran-not'),
+  bekle: document.getElementById('ekran-bekle'),
 };
 
 const btnTek = document.getElementById('btn-tek');
@@ -192,8 +196,9 @@ const dovusSahne = sahneKur(dovusTuval);
 const cizimDenetleyici = cizimKur(ekranlar.cizim, {
   onBitti: (sonuc) => {
     const fn = cizimSonrasi;
-    cizimSonrasi = null;
-    fn?.(sonuc);
+    const hata = fn?.(sonuc);
+    if (!hata && cizimSonrasi === fn) cizimSonrasi = null;
+    return hata;
   },
 });
 
@@ -205,6 +210,7 @@ function donguDurdur() {
 }
 
 function ekranAc(ad) {
+  if (durum.ekran === 'cizim' && ad !== 'cizim') cizimDenetleyici.kapat();
   donguDurdur();
   durum.ekran = ad;
   appEl.dataset.ekran = ad;
@@ -220,6 +226,7 @@ function ekranAc(ad) {
 let girisMaskot = null;
 function girisBaslat() {
   ekranAc('giris');
+  linkKayitlariGoster();
   const sec = KADRO[Math.floor(Math.random() * KADRO.length)];
   girisMaskot = karakterDerle({ resim: sec.resim, kadroId: sec.id, degisti: false, kadro: sec });
 
@@ -408,7 +415,7 @@ function hamleSecimiAc(taraf) {
   const kisi = taraf === 'a' ? durum.a : durum.b;
   hamleRaunt.textContent = `${durum.rauntNo}. Raunt · ${durum.skor.a} - ${durum.skor.b}`;
   hamleKim.textContent =
-    durum.mod === 'tek'
+    durum.mod !== 'iki'
       ? `${kisi.ad} — 3 hamleni seç`
       : `${taraf === 'a' ? '1.' : '2.'} Oyuncu (${kisi.ad})`;
 
@@ -489,6 +496,10 @@ yuvaDugmeleri.forEach((yuva, idx) => {
 
 btnHamleTamam.addEventListener('click', () => {
   if (secilenHamleler.length < 3) return;
+  if (durum.mod === 'link') {
+    linkHamleOnayla([...secilenHamleler]);
+    return;
+  }
   if (hamleTaraf === 'a') {
     durum.hamA = [...secilenHamleler];
     if (durum.mod === 'tek') {
@@ -505,7 +516,7 @@ btnHamleTamam.addEventListener('click', () => {
 });
 
 // ==================== 6. DÖVÜŞ ====================
-function dovusBaslat() {
+function dovusBaslat(sonuc = raunt(durum.a.guc, durum.b.guc, durum.hamA, durum.hamB)) {
   ekranAc('dovus');
   dovusSahne.boyutla();
   dovusSahne.efektTemizle();
@@ -518,9 +529,9 @@ function dovusBaslat() {
   kartAlani.hidden = true;
   kartSebep.hidden = true;
 
-  const sonuc = raunt(durum.a.guc, durum.b.guc, durum.hamA, durum.hamB);
   durum.sonRaunt = sonuc;
-  const kor = raundKur(sonuc, durum.a.isk, durum.b.isk);
+  const { a, b } = durum;
+  const kor = raundKur(sonuc, a.isk, b.isk, { huyA: a.huy, huyB: b.huy });
   const olaylar = [...(kor.olaylar ?? [])].sort((x, y) => (x.t ?? 0) - (y.t ?? 0));
 
   durum.dovusT = 0;
@@ -620,7 +631,9 @@ function rauntBitir(sonuc) {
     rauntSebep.textContent = 'İkisi de yıkılmadı, tekrar kapışalım.';
     btnRauntDevam.textContent = 'Tekrar hamle seç';
     rauntSonrasi = () => {
-      if (durum.mod === 'iki') {
+      if (durum.mod === 'link') {
+        linkSiradakiSecim();
+      } else if (durum.mod === 'iki') {
         perdeAc('Cihazı 1. oyuncuya ver', `${durum.a.ad} için yeni hamle seç`, () => hamleSecimiAc('a'));
       } else {
         hamleSecimiAc('a');
@@ -640,6 +653,15 @@ function rauntBitir(sonuc) {
       : `Sayfa çevrildi, ${kay.ad} süpürüldü!`;
 
   durum.rauntNo += 1;
+
+  if (durum.mod === 'link') {
+    const ekGerek = kayTaraf === linkTaraf;
+    rauntEkNot.textContent = `${kay.ad} bir çizgi ekleyecek.`;
+    rauntEkNot.hidden = false;
+    btnRauntDevam.textContent = ekGerek ? 'Bir çizgi ekle' : 'Yeni raunt';
+    rauntSonrasi = linkSiradakiSecim;
+    return;
+  }
 
   if (durum.mod === 'tek' && kayTaraf === 'b') {
     const ekCizgi = durum.b.ekler[durum.b.ekSayac % Math.max(1, durum.b.ekler.length)];
@@ -713,6 +735,7 @@ btnRauntDevam.addEventListener('click', () => {
 // ==================== 8. POSTER ====================
 async function posterAc() {
   ekranAc('poster');
+  btnLinkSonuc.hidden = durum.mod !== 'link' || linkCozum.yollayan !== linkTaraf;
   const { dataUrl, blobPromise } = posterUret({
     kazananTaraf: durum.kazanan,
     a: durum.a,
@@ -799,6 +822,379 @@ window.__oyun = {
   get rauntGecmisi() { return [...durum.rauntGecmisi]; },
 };
 
+// ==================== 9. BAĞLANTIYLA OYUN ====================
+const linkEl = (id) => document.getElementById(id);
+const btnLinkSonuc = linkEl('btn-link-sonuc');
+const btnLinkYolla = linkEl('btn-link-yolla');
+const linkMetin = linkEl('link-metin');
+const linkPaylasDurum = linkEl('link-paylas-durum');
+const linkSec = linkEl('link-kayit-sec');
+const linkKagit = linkEl('link-kagit');
+const btnLinkAc = linkEl('btn-link-ac');
+const btnLinkOku = linkEl('btn-link-oku');
+
+let linkMac = null;
+let linkCozum = null;
+let linkTaraf = null;
+let linkTemelPaket = null;
+let linkCizim = null;
+let linkEk = null;
+let linkGiden = null;
+let linkUyariZamanlayici;
+
+function digerTaraf(taraf) {
+  return taraf === 'a' ? 'b' : 'a';
+}
+
+function linkUyar(metin) {
+  const el = linkEl('link-uyari');
+  el.textContent = metin;
+  el.hidden = false;
+  clearTimeout(linkUyariZamanlayici);
+  linkUyariZamanlayici = setTimeout(() => { el.hidden = true; }, 5000);
+}
+
+function linkKarakter(cizim) {
+  const kadro = KADRO[cizim];
+  return kadro
+    ? karakterDerle({ resim: kadro.resim, kadro, degisti: false })
+    : karakterDerle({ resim: cizim });
+}
+
+function linkKarakterKur(kisi) {
+  if (!kisi) return null;
+  const isk = iskelet(kisi.resim);
+  return { ...kisi, isk, sprite: karakterSpriteHazirla(kisi.resim, isk) };
+}
+
+function linkKayitlariGoster() {
+  const kayitlar = surenMaclar();
+  linkEl('link-kayitlar').hidden = kayitlar.length === 0;
+  linkSec.hidden = kayitlar.length < 2;
+  linkSec.replaceChildren(...kayitlar.map(({ mac }) => {
+    const ad = (cizim) => KADRO[cizim]?.ad ?? (cizim ? adTak(cizim).ad : 'Arkadaşın');
+    return new Option(`${ad(mac.a)} / ${ad(mac.b)}`, mac.id);
+  }));
+}
+
+function linkKarakterOynat(tuval, kisi, dogacak) {
+  const ekran = durum.ekran;
+  const ctx = tuval.getContext('2d');
+  const bas = performance.now();
+  function kare(simdi) {
+    if (durum.ekran !== ekran) return;
+    const { width, height } = tuval.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(width * dpr), h = Math.round(height * dpr);
+    if (tuval.width !== w || tuval.height !== h) {
+      tuval.width = w;
+      tuval.height = h;
+    }
+    const t = AZ_HAREKET() ? DOGUS_SURE : (simdi - bas) / 1000 * hiz;
+    const poz = dogacak && t < DOGUS_SURE
+      ? dogus(kisi.isk, 0, 1, t)
+      : bekle(kisi.isk, 0, 1, dogacak ? t - DOGUS_SURE : t, kisi.huy);
+    const olcek = Math.min(w, h) / 145;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.setTransform(olcek, 0, 0, olcek, w / 2, h * 0.84);
+    karakterCiz(ctx, kisi.sprite, kisi.isk, poz, kisi.huy);
+    aktifRaf = requestAnimationFrame(kare);
+  }
+  aktifRaf = requestAnimationFrame(kare);
+}
+
+function linkDurumuKur(sonRauntOynatilacak = false) {
+  const { a, b, skor, kazanan, rauntlar } = linkCozum;
+  durum.mod = 'link';
+  durum.a = linkKarakterKur(a);
+  durum.b = linkKarakterKur(b);
+  durum.skor = { ...skor };
+  durum.kazanan = sonRauntOynatilacak ? null : kazanan;
+  const son = rauntlar.at(-1)?.sonuc;
+  if (sonRauntOynatilacak && son?.kazanan) durum.skor[son.kazanan]--;
+  durum.rauntNo = durum.skor.a + durum.skor.b + 1;
+  let no = 1;
+  const gecmis = sonRauntOynatilacak ? rauntlar.slice(0, -1) : rauntlar;
+  durum.rauntGecmisi = gecmis.map(({ sonuc }) => ({
+    no: sonuc.kazanan ? no++ : no,
+    kazanan: sonuc.kazanan,
+    bitis: sonuc.bitis,
+    sebep: belirleyiciSebepBul(sonuc),
+  }));
+}
+
+function linkRauntOynat() {
+  linkDurumuKur(true);
+  const son = linkMac.rauntlar.at(-1);
+  durum.hamA = son.a;
+  durum.hamB = son.b;
+  dovusBaslat(linkCozum.rauntlar.at(-1).sonuc);
+}
+
+function linkNotAc() {
+  const kisi = durum[digerTaraf(linkTaraf)];
+  linkKagit.classList.remove('acik');
+  linkEl('link-not-icerik').hidden = true;
+  btnLinkAc.hidden = false;
+  linkEl('link-not-ad').textContent = kisi.ad;
+  linkEl('link-not-davet').hidden = linkMac.b !== null;
+  btnLinkOku.textContent = linkMac.b === null ? 'Karalamanı çiz' : 'Raundu izle';
+  ekranAc('not');
+  btnLinkAc.focus();
+}
+
+btnLinkAc.addEventListener('click', () => {
+  linkKagit.classList.add('acik');
+  btnLinkAc.hidden = true;
+  linkEl('link-not-icerik').hidden = false;
+  btnLinkOku.focus();
+  linkKarakterOynat(linkEl('link-not-tuval'), durum[digerTaraf(linkTaraf)], true);
+});
+
+btnLinkOku.addEventListener('click', () => {
+  if (linkMac.b === null) linkCizimAc();
+  else linkRauntOynat();
+});
+
+function linkCizimAc(ekMi = false) {
+  const kisi = durum[linkTaraf];
+  ekranAc('cizim');
+  cizimSonrasi = ({ resim, kadroId, degisti }) => {
+    if (ekMi) {
+      linkEk = ekSadelestir(resim.cizgiler.at(-1), kisi.resim);
+      if (!linkEk) return 'Bu çizgi kâğıda sığmadı. Geri alıp daha sade çiz.';
+    } else {
+      const kadro = degisti ? -1 : KADRO.findIndex((k) => k.id === kadroId);
+      linkCizim = kadro >= 0 ? kadro : sadelestir(resim);
+      if (linkCizim === null) return 'Karalama kâğıda sığmadı. Biraz sadeleştir.';
+      durum[linkTaraf] = linkKarakter(linkCizim);
+    }
+    hamleSecimiAc(linkTaraf);
+  };
+  cizimDenetleyici.ac(ekMi ? {
+    etiket: `${kisi.ad} — 1 çizgi ekle`,
+    baslangicResim: kisi.resim,
+    ekCizgi: true,
+    kadroId: kisi.kadroId,
+  } : { etiket: 'Karakterini çiz' });
+}
+
+function linkSiradakiSecim() {
+  linkEk = null;
+  if (linkCozum.kaybeden === linkTaraf) linkCizimAc(true);
+  else hamleSecimiAc(linkTaraf);
+}
+
+function linkHamleOnayla(hamle) {
+  const sonKayit = kayitOku(linkMac.id);
+  if (sonKayit && sonKayit.paket !== linkTemelPaket) {
+    linkKaydiAc(sonKayit);
+    return;
+  }
+
+  const yeni = { ...linkMac, [linkTaraf]: linkCizim ?? linkMac[linkTaraf] };
+  const gelen = linkMac.bekleyen;
+  if (gelen) {
+    yeni.rauntlar = [...linkMac.rauntlar, {
+      [linkTaraf]: hamle,
+      [gelen.taraf]: gelen.hamle,
+      ek: linkEk ?? gelen.ek,
+    }];
+    yeni.bekleyen = null;
+    const cozum = macCozumle(yeni, { taslak: true });
+    if (!cozum) {
+      linkUyar('Bu raundu açamadık.');
+      return;
+    }
+    if (!linkKaydet(yeni, { taslak: !cozum.kazanan })) return;
+    linkMac = yeni;
+    linkCozum = cozum;
+    linkCizim = null;
+    linkEk = null;
+    linkRauntOynat();
+    return;
+  }
+
+  yeni.bekleyen = { taraf: linkTaraf, hamle, ek: linkEk };
+  const paket = linkKaydet(yeni);
+  if (paket) {
+    linkKaydiAc({ mac: yeni, taraf: linkTaraf, paket });
+    linkYolla();
+  }
+}
+
+function linkKaydet(mac, { taslak = false } = {}) {
+  const paket = paketle(mac, { taslak });
+  if (!paket) {
+    linkUyar('Maç bu kâğıda sığmadı.');
+    return null;
+  }
+  if (kayitYaz(mac, linkTaraf, paket, { taslak })) {
+    if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+  }
+  linkTemelPaket = paket;
+  return paket;
+}
+
+function linkKaydiAc({ mac, taraf, paket, taslak = false }) {
+  linkMac = mac;
+  linkTaraf = taraf;
+  linkTemelPaket = paket;
+  linkCizim = null;
+  linkEk = null;
+  linkCozum = macCozumle(mac, { taslak });
+  if (taslak) {
+    linkRauntOynat();
+    return;
+  }
+  linkDurumuKur();
+  if (linkCozum.yollayan === taraf) linkBekleAc(paket);
+  else linkNotAc();
+}
+
+function linkBekleAc(paket) {
+  let kisi = durum[linkTaraf];
+  const ek = linkMac.bekleyen?.ek;
+  if (ek) {
+    const resim = { ...kisi.resim, cizgiler: [...kisi.resim.cizgiler, ek] };
+    kisi = linkKarakterKur({ ...kisi, resim });
+  }
+  linkGiden = new URL(location.href);
+  linkGiden.hash = paket;
+  linkEl('link-bekle-baslik').textContent = linkCozum.kazanan ? 'Maç bitti' : 'Sıra arkadaşında';
+  linkEl('link-bekle-ad').textContent = linkCozum.kazanan ? kisi.ad : `${kisi.ad} burada bekliyor.`;
+  linkEl('btn-bekle-giris').textContent = linkCozum.kazanan ? 'Afişe dön' : 'Girişe dön';
+  btnLinkYolla.textContent = 'Tekrar yolla';
+  linkMetin.hidden = true;
+  linkPaylasDurum.hidden = true;
+  ekranAc('bekle');
+  btnLinkYolla.focus({ preventScroll: true });
+  linkKarakterOynat(linkEl('link-bekle-tuval'), kisi, false);
+}
+
+async function linkYolla() {
+  const giden = linkGiden;
+  const selam = linkCozum.kazanan ? 'Karalama Güreşi bitti, afişe bak!'
+    : linkMac.b === null ? 'Sana bir karalama yolladım, kapışalım mı?'
+    : 'Karalama Güreşi’nde sıra sende!';
+  const metin = selam + '\n' + giden.href;
+  const aktif = () => durum.ekran === 'bekle' && linkGiden === giden;
+  let kopyalandi = false;
+  try {
+    if (typeof navigator.share === 'function') {
+      await navigator.share({ text: metin });
+      return;
+    }
+  } catch (hata) {
+    if (hata.name === 'AbortError') return;
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(metin);
+      kopyalandi = true;
+    }
+  } catch {
+    // Düz HTTP ve paylaşım izinleri nedeniyle eski yöntemi de dene.
+  }
+  if (!aktif()) return;
+  if (!kopyalandi) {
+    linkMetin.value = metin;
+    linkMetin.hidden = false;
+    linkMetin.focus({ preventScroll: true });
+    linkMetin.select();
+    linkMetin.setSelectionRange(0, metin.length);
+    try {
+      kopyalandi = document.execCommand('copy');
+    } catch {
+      // Seçili metin elle kopyalanabilir.
+    }
+    if (kopyalandi) {
+      linkMetin.hidden = true;
+      btnLinkYolla.focus({ preventScroll: true });
+    }
+  }
+  linkPaylasDurum.textContent = kopyalandi ? 'Kopyalandı. Sohbete yapıştırıp yolla.' : 'İletiyi kopyalayıp arkadaşına yolla.';
+  linkPaylasDurum.hidden = false;
+}
+
+const ayniVeri = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function linkDevamiMi(eski, yeni) {
+  return ayniVeri(eski.a, yeni.a) && (eski.b === null || ayniVeri(eski.b, yeni.b))
+    && eski.rauntlar.every((r, i) => ayniVeri([r.a, r.b, r.ek],
+      [yeni.rauntlar[i].a, yeni.rauntlar[i].b, yeni.rauntlar[i].ek]))
+    && eski.bekleyen !== null
+    && ayniVeri(eski.bekleyen.hamle, yeni.rauntlar[eski.rauntlar.length][eski.bekleyen.taraf])
+    && (eski.bekleyen.ek === null || ayniVeri(eski.bekleyen.ek, yeni.rauntlar[eski.rauntlar.length].ek));
+}
+
+function linkOku() {
+  const paket = location.hash.slice(1);
+  if (!paket) return;
+  const mac = coz(paket);
+  if (!mac) {
+    linkUyar('Bu kâğıt açılamadı. Arkadaşından tekrar iste.');
+    return;
+  }
+  linkEl('link-uyari').hidden = true;
+  const eski = kayitOku(mac.id);
+  const yollayan = mac.rauntlar.length % 2 === 0 ? 'a' : 'b';
+  const taraf = eski?.taraf ?? digerTaraf(yollayan);
+  let etkin = { mac, taraf, paket };
+  if (eski) {
+    if (mac.rauntlar.length <= eski.mac.rauntlar.length) etkin = eski;
+    else if (yollayan === taraf || !linkDevamiMi(eski.mac, mac)) {
+      linkUyar('Bu kâğıt eldeki maçın devamı değil.');
+      return;
+    }
+  }
+  if (kayitYaz(etkin.mac, taraf, etkin.paket, { taslak: etkin.taslak })) {
+    history.replaceState(history.state, '', location.pathname + location.search);
+  }
+  if (etkin.paket === linkTemelPaket && durum.mod === 'link' &&
+      durum.ekran !== 'giris' && eski && yollayan !== taraf && linkMac.id === mac.id &&
+      etkin.mac.rauntlar.length === mac.rauntlar.length) return;
+  linkKaydiAc(etkin);
+}
+
+linkEl('btn-link').addEventListener('click', () => {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, '0')).join('');
+  linkTaraf = 'a';
+  linkMac = { id, a: null, b: null, rauntlar: [], bekleyen: null };
+  linkCozum = null;
+  linkTemelPaket = null;
+  linkCizim = null;
+  linkEk = null;
+  durum.mod = 'link';
+  durum.skor = { a: 0, b: 0 };
+  durum.rauntNo = 1;
+  durum.a = null;
+  durum.b = null;
+  durum.hamA = [];
+  durum.hamB = [];
+  durum.kazanan = null;
+  durum.rauntGecmisi = [];
+  linkCizimAc();
+});
+
+linkEl('btn-link-devam').addEventListener('click', () => {
+  const kayit = kayitOku(linkSec.value);
+  if (kayit) linkKaydiAc(kayit);
+});
+linkEl('btn-not-giris').addEventListener('click', girisBaslat);
+linkEl('btn-bekle-giris').addEventListener('click', () => {
+  if (linkCozum.kazanan) posterAc();
+  else girisBaslat();
+});
+btnLinkYolla.addEventListener('click', linkYolla);
+btnLinkSonuc.addEventListener('click', () => {
+  linkBekleAc(linkTemelPaket);
+  linkYolla();
+});
+window.addEventListener('hashchange', linkOku);
+
 girisBaslat();
+linkOku();
 // Sahne dokusu ağırdır: dövüşün ilk karesini bekletmesin diye girişte hazırlanır.
 setTimeout(dunyaPastelHazirla, 500);

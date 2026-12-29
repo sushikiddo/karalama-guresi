@@ -1284,3 +1284,198 @@ button:focus-visible, a:focus-visible {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Defterden koparılmış, ikiye katlanmış maç notu */
+.ekran-link {
+  align-items: center;
+  justify-content: center;
+  padding: calc(12px + var(--guvenli-ust)) calc(14px + var(--guvenli-sag))
+    calc(12px + var(--guvenli-alt)) calc(14px + var(--guvenli-sol));
+  overflow: auto;
+}
+
+.link-ic, .link-bekle-metin {
+  width: min(100%, 460px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.link-kagit {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 350px);
+  height: clamp(232px, 49dvh, 335px);
+  margin: 10px 0;
+  background: #fffdf4;
+  outline: 1px solid #8d8575;
+  perspective: 780px;
+  transform: rotate(-1.5deg);
+}
+
+.link-kagit::before, .link-kagit::after {
+  content: '';
+  position: absolute;
+  inset: -1px auto -1px -7px;
+  width: 10px;
+  background: #fffdf4;
+  clip-path: polygon(63% 0, 100% 0, 100% 100%, 45% 100%, 58% 95%,
+    5% 90%, 35% 80%, 12% 72%, 59% 65%, 16% 58%, 44% 50%,
+    8% 40%, 51% 32%, 28% 23%, 60% 15%, 15% 8%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.link-kagit::after {
+  inset: 4px auto 4px 19px;
+  width: 2px;
+  clip-path: none;
+  background: var(--cizgi-kenar);
+}
+
+.link-kat {
+  position: absolute;
+  inset: 0;
+  height: 50%;
+  background: #f8f0d9;
+  border: 1px solid #a19682;
+  transition: transform 360ms ease-in, opacity 360ms ease-in;
+  pointer-events: none;
+}
+
+.link-kat-ust {
+  transform-origin: top;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .link-kagit:not(.acik) .link-kat-ust {
+    animation: kagit-durt 2.6s ease-in-out infinite;
+  }
+}
+
+@keyframes kagit-durt {
+  0%, 32%, 50%, 100% { transform: none; }
+  39% { transform: rotateX(-12deg) translateY(-2px); }
+  45% { transform: rotateX(-5deg) translateY(-1px); }
+}
+
+.link-kat-alt {
+  inset: 46% 0 auto;
+  height: 54%;
+  transform-origin: bottom;
+  background: #fff8e9;
+  clip-path: polygon(0 12%, 48% 0, 100% 9%, 100% 100%, 0 100%);
+  transition-delay: 70ms;
+}
+
+.link-kat-alt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #a19682;
+  clip-path: polygon(0 12%, 48% 0, 100% 9%, 100% 10%, 48% 1%, 0 13%);
+}
+
+.link-kagit.acik .link-kat-ust { transform: rotateX(115deg); opacity: 0; }
+.link-kagit.acik .link-kat-alt { transform: rotateX(-115deg); opacity: 0; }
+
+.link-kat-dugme, .link-not-icerik {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.link-kat-dugme {
+  font: inherit;
+  color: var(--murekkep);
+  font-size: clamp(1.25rem, 5vw, 1.65rem);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  line-height: 2;
+}
+
+.link-not-icerik {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 12px 8px 24px;
+}
+
+.link-tuval {
+  display: block;
+  width: min(200px, 100%);
+  height: clamp(90px, 22dvh, 174px);
+  flex-shrink: 0;
+}
+
+.link-bekle-ic .link-tuval {
+  width: min(250px, 100%);
+  height: clamp(120px, 27dvh, 235px);
+}
+
+.link-baslik, .link-not-davet, .link-bekle-metin p { margin: 0; }
+.link-not-davet { color: var(--murekkep-acik); }
+.link-baslik { font-size: clamp(1.35rem, 4.5vw, 2rem); line-height: 1.12; }
+
+.link-eylemler, .link-kayitlar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.link-kayitlar select, #link-metin {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  color: var(--murekkep);
+  border: 1px solid #8d8575;
+  background: #fffdf4;
+}
+
+#link-metin {
+  max-width: 420px;
+  padding: 6px;
+  resize: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.link-uyari {
+  position: absolute;
+  z-index: 12;
+  inset: calc(8px + var(--guvenli-ust)) 12px auto;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: auto;
+  padding: 6px 12px;
+  text-align: center;
+  background: #fff2ca;
+  pointer-events: none;
+}
+
+@media (max-width: 500px) and (orientation: portrait) {
+  .giris-dugmeler { gap: 8px; }
+  .giris-dugmeler .dugme { min-height: 52px; padding-inline: 18px; }
+  .giris-metin { gap: 14px; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .giris-dugmeler { gap: 8px; justify-content: flex-start; }
+  .giris-dugmeler .dugme { min-height: 48px; }
+  .link-bekle-ic { flex-direction: row; width: min(100%, 700px); }
+  .link-bekle-ic .link-tuval { width: min(210px, 32vw); height: min(220px, 66dvh); }
+}
+
+@media (max-width: 560px) and (orientation: portrait) {
+  .ekran-poster:has(#btn-link-sonuc:not([hidden])) .poster-resim {
+    max-height: calc(100dvh - 240px);
+  }
+}

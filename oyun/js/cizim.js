@@ -423,8 +423,9 @@ export function cizimKur(el, { onBitti }) {
       kadroId: hazirKadroId,
       degisti: hazirDegisti,
     };
-    kapat();
-    onBitti?.(sonuc);
+    const hata = onBitti?.(sonuc);
+    if (hata) uyariGoster(hata, 4200);
+    else if (acik) kapat();
   });
 
   window.addEventListener('resize', boyutla);
