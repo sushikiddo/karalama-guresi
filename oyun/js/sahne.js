@@ -402,107 +402,186 @@ export function kolCiz(ctx, kol, yaricap, oran = 1, arka = false, yon = 1) {
   ctx.restore();
 }
 
-// Elle çizilmiş pastel huy işaretleri (emoji, parlama, gradyan yok).
+// Elle çizilmiş, telefonda uzaktan okunan kalın pastel huy işaretleri (emoji, parlama, gradyan yok).
 function huyIsaretiCiz(ctx, isk, poz) {
   const isaret = poz?.isaret;
   if (!isaret) return;
+  const u = Math.max(0, Math.min(1, poz.isaretU ?? 0.5));
   const faz = poz.isaretFaz ?? 0;
   const yon = poz.yon ?? 1;
-  const x = poz.x + yon * Math.max(16, (isk?.en ?? 50) * 0.38);
-  const y = poz.y - (isk?.boy ?? 60) * 0.54 - 6;
+  const en = isk?.en ?? 50;
+  const boy = isk?.boy ?? 60;
+  const basX = poz.x + yon * Math.max(14, en * 0.34);
+  const basY = poz.y - boy * 0.52 - 10;
+  const giris = Math.min(1, u / 0.16);
+  const cikis = u > 0.80 ? Math.max(0, (1 - u) / 0.20) : 1;
+  const zarf = giris * cikis;
+  if (zarf <= 0.01) return;
 
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
   if (isaret === 'kalp') {
-    // Rakibe doğru süzülen elle çizilmiş pembe pastel kalp
-    const u = (faz * 0.75) % 1;
-    const kx = x + yon * (4 + u * 20);
-    const ky = y - 4 - u * 16 + Math.sin(u * Math.PI * 2) * 3;
-    const s = (0.8 + Math.sin(u * Math.PI) * 0.35) * 8.5;
-    ctx.globalAlpha = Math.sin(u * Math.PI) * 0.96;
-    ctx.translate(kx, ky);
-    ctx.rotate(yon * 0.16);
-    ctx.fillStyle = '#f39ebc';
-    ctx.strokeStyle = '#bf3e72';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(0, s * 0.75);
-    ctx.bezierCurveTo(-s * 1.2, s * 0.05, -s * 1.1, -s * 0.95, 0, -s * 0.32);
-    ctx.bezierCurveTo(s * 1.1, -s * 0.95, s * 1.2, s * 0.05, 0, s * 0.75);
-    ctx.fill();
-    ctx.stroke();
+    // Rakibe doğru süzülen büyük pembe pastel kalp; rakibe çarpınca pıt diye söner.
+    const hedefX = poz.isaretHedefX ?? (basX + yon * 76);
+    if (u < 0.80) {
+      const p = u / 0.80;
+      const kx = basX + (hedefX - basX) * p;
+      const ky = basY - 6 - Math.sin(p * Math.PI) * 20;
+      const s = 22 * (0.72 + Math.sin(p * Math.PI) * 0.34);
+      ctx.globalAlpha = Math.min(1, p / 0.15) * 0.98;
+      ctx.translate(kx, ky);
+      ctx.rotate(yon * (0.14 - p * 0.22));
+      ctx.beginPath();
+      ctx.moveTo(0, s * 0.72);
+      ctx.bezierCurveTo(-s * 1.18, s * 0.06, -s * 1.08, -s * 0.92, 0, -s * 0.30);
+      ctx.bezierCurveTo(s * 1.08, -s * 0.92, s * 1.18, s * 0.06, 0, s * 0.72);
+      ctx.closePath();
+      ctx.lineWidth = 6.2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.fillStyle = '#f39ebc';
+      ctx.fill();
+      ctx.lineWidth = 3.8;
+      ctx.strokeStyle = '#bf3e72';
+      ctx.stroke();
+    } else {
+      // Rakibe çarpıp sönme (pıt!)
+      const p = (u - 0.80) / 0.20;
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      ctx.translate(hedefX, basY - 6);
+      ctx.strokeStyle = '#d84a82';
+      ctx.lineWidth = 3.6;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.3;
+        const r1 = 6 + p * 12;
+        const r2 = 12 + p * 18;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+        ctx.stroke();
+      }
+    }
   } else if (isaret === 'ter') {
-    // Dertli şakak ter damlası (elle çizilmiş mavi damla)
-    const u = (faz * 0.6) % 1;
-    const dx = poz.x - yon * Math.max(12, (isk?.en ?? 50) * 0.34);
-    const dy = y + 4 + u * 8;
-    ctx.globalAlpha = 0.85 * (1 - u * 0.35);
+    // Dertli: şakaktan aşağı damlayan büyük mavi pastel ter damlası.
+    const dx = poz.x - yon * Math.max(15, en * 0.36);
+    const dy = basY - 2 + u * 26;
+    ctx.globalAlpha = zarf * 0.96;
     ctx.translate(dx, dy);
-    ctx.fillStyle = '#b4daf7';
-    ctx.strokeStyle = '#2b6cb0';
-    ctx.lineWidth = 1.7;
     ctx.beginPath();
-    ctx.moveTo(0, -5.5);
-    ctx.quadraticCurveTo(4.2, 1.2, 0, 5.2);
-    ctx.quadraticCurveTo(-4.2, 1.2, 0, -5.5);
+    ctx.moveTo(0, -14.5);
+    ctx.quadraticCurveTo(11.5, 3, 0, 14);
+    ctx.quadraticCurveTo(-11.5, 3, 0, -14.5);
+    ctx.closePath();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.fillStyle = '#a8d5f7';
     ctx.fill();
+    ctx.lineWidth = 3.6;
+    ctx.strokeStyle = '#245d9c';
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-3.5, 1.5);
+    ctx.quadraticCurveTo(-4.5, 6, -1.5, 8.5);
     ctx.stroke();
   } else if (isaret === 'ofke') {
-    // Kızgın: baş yanında 3 kısa öfke/buhar çizgisi
-    const atim = 0.85 + Math.abs(Math.sin(faz * 9)) * 0.3;
-    ctx.translate(x - yon * 2, y - 2);
+    // Kızgın: büyük kalın kırmızı pastel öfke damarı + buhar çizgileri.
+    const atim = (0.9 + Math.abs(Math.sin(u * Math.PI * 4)) * 0.24) * (0.75 + 0.25 * giris);
+    ctx.globalAlpha = zarf * 0.98;
+    ctx.translate(basX, basY - 8);
     ctx.scale(yon * atim, atim);
-    ctx.strokeStyle = '#c8342e';
-    ctx.lineWidth = 2.1;
-    for (const [ax, ay, bx, by] of [[-5, 2, -2, -5], [0, 3, 4, -5], [4, 5, 9, 1]]) {
-      ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(bx, by);
-      ctx.stroke();
+    const parcalar = [
+      [[-13, -4], [-4, -4], [-4, -13]],
+      [[13, -4], [4, -4], [4, -13]],
+      [[-13, 4], [-4, 4], [-4, 13]],
+      [[13, 4], [4, 4], [4, 13]],
+    ];
+    for (const [lw, renk] of [[7.2, '#ffffff'], [4.2, '#d4332c']]) {
+      ctx.strokeStyle = renk;
+      ctx.lineWidth = lw;
+      for (const [p0, p1, p2] of parcalar) {
+        ctx.beginPath();
+        ctx.moveTo(p0[0], p0[1]);
+        ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]);
+        ctx.stroke();
+      }
     }
   } else if (isaret === 'nota') {
-    // Neşeli: minik elle çizilmiş müzik notası
-    const hop = Math.sin(faz * 7.5) * 4;
-    ctx.translate(x + yon * 2, y - 4 - Math.abs(hop));
-    ctx.rotate(Math.sin(faz * 5) * 0.18);
-    ctx.fillStyle = '#e5a424';
-    ctx.strokeStyle = '#1e1b18';
-    ctx.lineWidth = 1.8;
+    // Neşeli: zıplayan büyük sarı-altın pastel müzik notası.
+    const hop = Math.abs(Math.sin(u * Math.PI * 3)) * 16;
+    ctx.globalAlpha = zarf * 0.98;
+    ctx.translate(basX + yon * 2, basY - 8 - hop);
+    ctx.rotate(Math.sin(u * Math.PI * 4 + faz) * 0.22);
+    // Beyaz dış çerçeve
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.ellipse(-2, 4, 3.4, 2.5, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(-5, 10, 9.2, 6.8, -0.35, 0, Math.PI * 2);
+    ctx.moveTo(3, 8.5);
+    ctx.lineTo(3, -17);
+    ctx.quadraticCurveTo(17, -14, 15, -3);
+    ctx.stroke();
+    // Pastel dolgu ve kalın mürekkep
+    ctx.fillStyle = '#f2b224';
+    ctx.strokeStyle = '#1e1b18';
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.ellipse(-5, 10, 9.2, 6.8, -0.35, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(1, 3.5);
-    ctx.lineTo(1, -7);
-    ctx.quadraticCurveTo(6.5, -6, 5.5, -1.5);
+    ctx.moveTo(3, 8.5);
+    ctx.lineTo(3, -17);
+    ctx.quadraticCurveTo(17, -14, 15, -3);
     ctx.stroke();
   } else if (isaret === 'soru') {
-    // Gizemli: baş üstünde elle çizilmiş üç küçük nokta (...)
-    ctx.translate(poz.x, y - 6);
-    ctx.fillStyle = '#2e2b29';
-    for (let i = -1; i <= 1; i++) {
-      const a = 0.35 + 0.65 * Math.max(0, Math.sin(faz * 3.5 - i * 0.9));
-      ctx.globalAlpha = a;
+    // Kıskanç: kalın yeşil pastel soru işareti (?), hafif sallanır.
+    const sal = Math.sin(u * Math.PI * 3) * 0.18;
+    const olc = 0.82 + 0.24 * Math.sin(u * Math.PI);
+    ctx.globalAlpha = zarf * 0.98;
+    ctx.translate(basX + yon * 2, basY - 12);
+    ctx.rotate(sal);
+    ctx.scale(olc, olc);
+    for (const [lw, renk] of [[7.6, '#ffffff'], [4.6, '#23783a']]) {
+      ctx.strokeStyle = renk;
+      ctx.lineWidth = lw;
       ctx.beginPath();
-      ctx.arc(i * 6.5, Math.sin(faz * 3.5 - i) * 1.4, 2.1, 0, Math.PI * 2);
+      ctx.moveTo(-7, -9);
+      ctx.bezierCurveTo(-7, -19, 9, -19, 9, -9);
+      ctx.bezierCurveTo(9, -2, 0, -1, 0, 5);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 13.5, 4.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#23783a';
+    ctx.beginPath();
+    ctx.arc(0, 13.5, 2.9, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (isaret === 'ucnokta') {
+    // Gizemli: baş üstünde kalın pastel üç nokta (• • •), sırayla belirip zıplar.
+    ctx.translate(poz.x, basY - 10);
+    for (let i = -1; i <= 1; i++) {
+      const sira = (i + 1) * 0.14;
+      const g = Math.max(0, Math.min(1, (u - sira) / 0.18));
+      const a = g * cikis;
+      if (a <= 0.01) continue;
+      const z = Math.sin(Math.max(0, u - sira) * Math.PI * 3) * 4;
+      ctx.globalAlpha = a * 0.96;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(i * 15.5, -Math.abs(z), 7.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#262321';
+      ctx.beginPath();
+      ctx.arc(i * 15.5, -Math.abs(z), 5.2, 0, Math.PI * 2);
       ctx.fill();
     }
-  } else if (isaret === 'kivilcim') {
-    // Kıskanç: baş yanında yeşil keskin bakış çizgileri
-    const atim = 0.8 + 0.25 * Math.sin(faz * 6);
-    ctx.globalAlpha = 0.92;
-    ctx.translate(x + yon * 3, y - 2);
-    ctx.scale(yon * atim, atim);
-    ctx.strokeStyle = '#26753a';
-    ctx.lineWidth = 2.3;
-    ctx.beginPath();
-    ctx.moveTo(-2, -5); ctx.lineTo(9, -8);
-    ctx.moveTo(-1, 0);  ctx.lineTo(10, 0);
-    ctx.moveTo(-2, 5);  ctx.lineTo(8, 7);
-    ctx.stroke();
   }
   ctx.restore();
 }
@@ -510,10 +589,18 @@ function huyIsaretiCiz(ctx, isk, poz) {
 export function karakterCiz(ctx, sprite, isk, poz, huy = 'boyasiz') {
   if (!sprite || !poz) return;
 
+  const gizU = poz.gizemliFaz ?? 0;
+  // Gizemli kaybolma anı: u ∈ [0.50, 0.94] arası kâğıda karışıp silikleşir.
+  let gizAlfa = 1;
+  if (gizU > 0.48 && gizU < 0.96) {
+    const k = Math.sin(((gizU - 0.48) / 0.48) * Math.PI);
+    gizAlfa = 1 - 0.80 * k;
+  }
+
   if (Math.abs(poz.x) <= SAYFA + 10 && poz.y < 25) {
     const yukseklik = Math.max(0, -poz.y);
     const golgeEn = Math.max(14, 34 - yukseklik * 0.14);
-    const golgeAlfa = Math.max(0.05, 0.16 - yukseklik * 0.0012);
+    const golgeAlfa = Math.max(0.05, 0.16 - yukseklik * 0.0012) * gizAlfa;
     ctx.save();
     ctx.fillStyle = `rgba(30, 27, 24, ${golgeAlfa.toFixed(3)})`;
     ctx.beginPath();
@@ -527,6 +614,9 @@ export function karakterCiz(ctx, sprite, isk, poz, huy = 'boyasiz') {
   ctx.save();
   if (tx || ty) ctx.translate(tx, ty);
 
+  ctx.save();
+  if (gizAlfa < 0.999) ctx.globalAlpha = gizAlfa;
+
   bacaklariCiz(ctx, poz);
   const burulu = poz.burgu > .5;
   if (!burulu) kolCiz(ctx, poz.kol?.[0], isk.elBoy, poz.kolOran, true, poz.yon);
@@ -537,10 +627,21 @@ export function karakterCiz(ctx, sprite, isk, poz, huy = 'boyasiz') {
   // Sol'un koreografi.js güncellemesi kalçaları yon ile aynalar; gövde de yon ile aynalanır!
   ctx.scale((poz.sx ?? 1) * (poz.yon ?? 1), poz.sy ?? 1);
   karakterSpriteBas(ctx, sprite, poz.topla ?? 1);
-  yuzCiz(ctx, isk, poz, huy);
+  // Gizemli gövdesinin arkasından kenardan bir göz atar (u ∈ [0.10, 0.56])
+  if (gizU > 0.10 && gizU < 0.56) {
+    const bak = Math.sin(((gizU - 0.10) / 0.46) * Math.PI);
+    ctx.save();
+    ctx.translate((isk?.en ?? 50) * 0.42 * bak, -4 * bak);
+    yuzCiz(ctx, isk, poz, huy);
+    ctx.restore();
+  } else {
+    yuzCiz(ctx, isk, poz, huy);
+  }
   ctx.restore();
   if (burulu) kolCiz(ctx, poz.kol?.[0], isk.elBoy, poz.kolOran, false, poz.yon);
   kolCiz(ctx, poz.kol?.[1], isk.elBoy, poz.kolOran, false, poz.yon);
+  ctx.restore();
+
   huyIsaretiCiz(ctx, isk, poz);
   ctx.restore();
 }
@@ -1002,6 +1103,16 @@ function cevrilenYaprakCiz(ctx, yaprak) {
   ctx.restore();
 }
 
+const HUY_LAF_RENK = {
+  kizgin: '#b52b26',
+  neseli: '#a66a06',
+  dertli: '#245894',
+  kiskanc: '#1f6b34',
+  asik: '#b53268',
+  gizemli: '#262321',
+  boyasiz: '#1e1b18',
+};
+
 const SES_SOZLERI = {
   carpma: ['PAT!', 'GÜM!', 'KÜT!'],
   celme: ['HOP!', 'ŞAP!', 'FIRT!'],
@@ -1234,6 +1345,92 @@ export function sahneKur(tuval) {
     }
   }
 
+  function laflariCiz(kisiler, kam, olcek, ekranMerkezX, ekranMerkezY, titX, titY) {
+    const ekranNokta = (wx, wy) => ({
+      x: ekranMerkezX + titX + (wx - (kam.x ?? 0)) * olcek,
+      y: ekranMerkezY + titY + (wy - (kam.y ?? -10)) * olcek,
+    });
+
+    for (const k of kisiler) {
+      const laf = k?.poz?.laf;
+      if (!laf || !laf.metin) continue;
+      const u = Math.max(0, Math.min(1, laf.u ?? 0.5));
+      const giris = Math.min(1, u / 0.14);
+      const cikis = u > 0.82 ? Math.max(0, (1 - u) / 0.18) : 1;
+      const alfa = giris * cikis;
+      if (alfa <= 0.01) continue;
+
+      const poz = k.poz;
+      const boy = k.isk?.boy ?? 60;
+      const yon = poz.yon ?? 1;
+      const bas = ekranNokta(poz.x, poz.y - boy * 0.54);
+
+      const fontBoy = Math.round(Math.max(13, Math.min(22, cssW * 0.052)));
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalAlpha = alfa;
+      ctx.font = `700 ${fontBoy}px "Shantell Sans", cursive, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const metinW = ctx.measureText(laf.metin).width;
+      const kenarPay = 16;
+      const ustSinir = cssH > 420 ? 118 : 26;
+
+      // Yazıyı konuşanın baş üstüne yerleştir; işaret ve yüzle çakışmasın, ekran dışına taşmasın.
+      let lx = bas.x - yon * Math.min(22, cssW * 0.05);
+      lx = Math.max(metinW / 2 + kenarPay, Math.min(cssW - metinW / 2 - kenarPay, lx));
+      let ly = bas.y - fontBoy * 2.7 - 20;
+
+      // Aktif darbe yazısı (KÜT! vb.) varsa üst üste binmesin.
+      for (const s of sozler) {
+        if (s.yas >= s.omur * 0.92) continue;
+        const sp = ekranNokta(s.x, s.y);
+        if (Math.abs(lx - sp.x) < metinW * 0.65 + 48 && Math.abs(ly - sp.y) < fontBoy * 1.9) {
+          ly = Math.min(ly, sp.y - fontBoy * 2.0);
+        }
+      }
+      // Yüzü kapatmasın ve üst HUD/ekran dışına taşmasın.
+      const altSinir = Math.max(ustSinir, bas.y - fontBoy * 1.35 - 8);
+      ly = Math.max(ustSinir, Math.min(altSinir, ly));
+
+      // Kuyruklu, elle çizilmiş mürekkep çizgisi (baloncuk kutusu / yuvarlak kart yok).
+      const cizgiY = ly + fontBoy * 0.62;
+      const yari = Math.min(metinW * 0.44, cssW * 0.34);
+      const kuyrukBasX = Math.max(lx - yari * 0.55, Math.min(lx + yari * 0.55, bas.x));
+      const hedefX = Math.max(12, Math.min(cssW - 12, bas.x + yon * 4));
+      const hedefY = Math.max(cizgiY + 6, Math.min(cssH - 16, bas.y - 6));
+      const ortaX = (kuyrukBasX + hedefX) * 0.5 - yon * 7;
+      const ortaY = (cizgiY + hedefY) * 0.52;
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const [lw, renk] of [[5.2, '#ffffff'], [2.4, '#1e1b18']]) {
+        ctx.strokeStyle = renk;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        // Yazının altında hafif eğri el çizimi çizgi
+        ctx.moveTo(lx - yari, cizgiY + 1);
+        ctx.quadraticCurveTo(lx, cizgiY - 2, lx + yari, cizgiY + 0.5);
+        // Konuşana inen kıvrık kuyruk çizgisi
+        ctx.moveTo(kuyrukBasX, cizgiY);
+        ctx.quadraticCurveTo(ortaX, ortaY, hedefX, hedefY);
+        ctx.stroke();
+      }
+
+      // Elle yazılmış laf (beyaz kontur + koyu pastel mürekkep, kutusuz)
+      const pop = giris < 1 ? 0.84 + 0.16 * giris : 1;
+      ctx.translate(lx, ly);
+      ctx.rotate(yon * -0.035);
+      ctx.scale(pop, pop);
+      ctx.lineWidth = 5.4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(laf.metin, 0, 0);
+      ctx.fillStyle = HUY_LAF_RENK[laf.huy] ?? '#1e1b18';
+      ctx.fillText(laf.metin, 0, 0);
+      ctx.restore();
+    }
+  }
+
   function ciz(durum, dt = 0) {
     if (dt > 0) efektGuncelle(dt);
 
@@ -1254,8 +1451,9 @@ export function sahneKur(tuval) {
 
     const titX = sarsinti > 0.2 ? Math.sin(performance.now() * 0.09) * sarsinti : 0;
     const titY = sarsinti > 0.2 ? Math.cos(performance.now() * 0.11) * sarsinti * 0.7 : 0;
+    const defterZiplama = ((durum?.a?.poz?.defterZiplama || 0) + (durum?.b?.poz?.defterZiplama || 0)) * (AZ_HAREKET() ? 0 : 1);
 
-    ctx.translate(ekranMerkezX + titX, ekranMerkezY + titY);
+    ctx.translate(ekranMerkezX + titX, ekranMerkezY + titY + defterZiplama * olcek);
     ctx.scale(olcek, olcek);
     ctx.translate(-(kam.x ?? 0), -(kam.y ?? -10));
 
@@ -1275,6 +1473,8 @@ export function sahneKur(tuval) {
 
     efektleriCiz();
     ctx.restore();
+
+    laflariCiz(kisiler, kam, olcek, ekranMerkezX, ekranMerkezY + defterZiplama * olcek, titX, titY);
   }
 
   return { boyutla, ciz, olayEkle, efektTemizle };

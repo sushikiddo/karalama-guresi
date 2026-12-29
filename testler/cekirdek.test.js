@@ -8,7 +8,7 @@ import { adTak } from '../oyun/js/ad.js';
 import { botHamle, HAMLELER, raunt, yener } from '../oyun/js/dovus.js';
 import { iskelet, solveTwoBoneIK } from '../oyun/js/iskelet.js';
 import { KADRO } from '../oyun/js/kadro.js';
-import { ADIM_SURE, bekle, DOGUS_SURE, dogus, MASA, raundKur, SAYFA } from '../oyun/js/koreografi.js';
+import { ADIM_SURE, bekle, DOGUS_SURE, dogus, HUY_LAFLARI, MASA, raundKur, SAYFA } from '../oyun/js/koreografi.js';
 
 const resim = (...cizgiler) => ({ cizgiler, boyalar: [] });
 const halka = (w, h = w) => Array.from({ length: 65 }, (_, i) => {
@@ -581,4 +581,101 @@ test('huyların gard pozları birbirinden ölçülür biçimde farklıdır', () 
       assert.ok(db > 8, HUYLAR[i] + ' vs ' + HUYLAR[j] + ' bekle farkı: ' + db);
     }
   }
+});
+
+test('laf seçimi belirli, raunt içinde tekrarsız, aynalanabilir ve yazı dosyasına uyumludur', () => {
+  const HUYLAR = ['kizgin', 'neseli', 'dertli', 'kiskanc', 'asik', 'gizemli', 'boyasiz'];
+  const izinli = /^[A-Za-zÇĞİÖŞÜçğıöşü0-9 .,!?…]+$/;
+  for (const huy of HUYLAR) {
+    assert.ok(HUY_LAFLARI[huy]);
+    for (const rol of ['kazanan', 'kaybeden']) {
+      assert.ok(HUY_LAFLARI[huy][rol].length >= 3, huy + ' ' + rol);
+      for (const s of HUY_LAFLARI[huy][rol]) {
+        assert.match(s, izinli, 'izinsiz harf: ' + s);
+      }
+    }
+  }
+
+  const iskA = iskelet(sekiller[2]);
+  const iskB = iskelet(sekiller[4]);
+  const mantik = raunt(iskA.guc, iskB.guc, ['atil', 'celme', 'dur'], ['celme', 'dur', 'atil']);
+  const mantikTers = raunt(iskB.guc, iskA.guc, ['celme', 'dur', 'atil'], ['atil', 'celme', 'dur']);
+
+  for (const huyA of HUYLAR) {
+    for (const huyB of HUYLAR) {
+      const o1 = raundKur(mantik, iskA, iskB, { huyA, huyB });
+      const o2 = raundKur(mantik, iskA, iskB, { huyA, huyB });
+      const laflar1 = o1.olaylar.filter((o) => o.tur === 'laf');
+      const laflar2 = o2.olaylar.filter((o) => o.tur === 'laf');
+      // Belirlilik
+      assert.deepEqual(laflar1, laflar2);
+      // Adım başına en çok 1 laf ve raunt içinde tekrar etmez
+      assert.ok(laflar1.length >= 1 && laflar1.length <= mantik.adimlar.length);
+      assert.equal(new Set(laflar1.map((l) => l.adim)).size, laflar1.length);
+      assert.equal(new Set(laflar1.map((l) => l.metin)).size, laflar1.length, huyA + '/' + huyB);
+      for (const l of laflar1) {
+        assert.ok(l.sure >= 0.8 && l.sure <= 1.05, 'laf süresi: ' + l.sure);
+        const an = o1.an(l.t + l.sure * 0.5);
+        assert.equal(an[l.kim].laf?.metin, l.metin);
+        assert.equal(an[aynala(l.kim)].laf, null);
+      }
+      // Ayna: a ve b yer değiştirince konuşan aynalanır, metin aynı kalır
+      const ters = raundKur(mantikTers, iskB, iskA, { huyA: huyB, huyB: huyA });
+      const laflarTers = ters.olaylar.filter((o) => o.tur === 'laf');
+      assert.equal(laflarTers.length, laflar1.length);
+      for (let k = 0; k < laflar1.length; k++) {
+        assert.equal(laflarTers[k].kim, aynala(laflar1[k].kim));
+        assert.equal(laflarTers[k].metin, laflar1[k].metin);
+      }
+    }
+  }
+});
+
+test('büyük huy hareketleri çalışır ve işaretler sürekli değil şaka anında çıkar', () => {
+  const iskA = iskelet(sekiller[2]);
+  const iskB = iskelet(sekiller[4]);
+  const mantik = raunt(iskA.guc, iskB.guc, ['atil', 'celme', 'dur'], ['celme', 'dur', 'atil']);
+
+  // Gardda (t=0.25) işaret sürekli durmaz
+  for (const huy of ['kizgin', 'neseli', 'dertli', 'kiskanc', 'asik', 'gizemli']) {
+    const oyun = raundKur(mantik, iskA, iskB, { huyA: huy, huyB: 'boyasiz' });
+    assert.equal(oyun.an(0.25).a.isaret, null, huy + ' gardda işaret durmamalı');
+  }
+
+  // Kızgın: ayağını vurunca defterZiplama ve rakip hafifçe zıplar
+  const baz = raundKur(mantik, iskA, iskB);
+  const kizgin = raundKur(mantik, iskA, iskB, { huyA: 'kizgin', huyB: 'boyasiz' });
+  let maxDefter = 0, maxRakipKalk = 0, ofkeGorundu = false;
+  for (let t = 2.22; t <= 2.86; t += 1 / 60) {
+    const f = kizgin.an(t), r = baz.an(t);
+    maxDefter = Math.max(maxDefter, Math.abs(f.a.defterZiplama));
+    maxRakipKalk = Math.max(maxRakipKalk, r.b.y - f.b.y);
+    if (f.a.isaret === 'ofke') ofkeGorundu = true;
+  }
+  assert.ok(maxDefter > 1.5 && maxRakipKalk > 4 && ofkeGorundu, [maxDefter, maxRakipKalk, ofkeGorundu].join());
+
+  // Neşeli: şaka penceresinde tam tur (2π) döner
+  const neseli = raundKur(mantik, iskA, iskB, { huyA: 'neseli', huyB: 'boyasiz' });
+  assert.ok(neseli.an(2.90).a.aci - neseli.an(2.20).a.aci > 5.5);
+  assert.equal(neseli.an(2.50).a.isaret, 'nota');
+
+  // Dertli: yere bakar ve ter damlası çıkar
+  const dertli = raundKur(mantik, iskA, iskB, { huyA: 'dertli', huyB: 'boyasiz' });
+  assert.ok(dertli.an(2.52).a.goz.bakY > 0.6);
+  assert.equal(dertli.an(2.52).a.isaret, 'ter');
+
+  // Kıskanç: kaybederken de taklit eder ve soru işareti çıkar
+  const kiskanc = raundKur(mantik, iskA, iskB, { huyA: 'boyasiz', huyB: 'kiskanc' });
+  assert.equal(kiskanc.an(2.60).b.isaret, 'soru');
+
+  // Âşık: öpücük yollar, kalp rakibe hedeflenir
+  const asik = raundKur(mantik, iskA, iskB, { huyA: 'asik', huyB: 'boyasiz' });
+  const fa = asik.an(2.62);
+  assert.equal(fa.a.isaret, 'kalp');
+  assert.ok(Math.abs(fa.a.isaretHedefX - fa.b.x) < 1e-6);
+
+  // Gizemli: gizemliFaz > 0 ve ucnokta işareti
+  const gizemli = raundKur(mantik, iskA, iskB, { huyA: 'gizemli', huyB: 'boyasiz' });
+  assert.ok(gizemli.an(2.55).a.gizemliFaz > 0.3);
+  assert.equal(gizemli.an(2.55).a.isaret, 'ucnokta');
 });

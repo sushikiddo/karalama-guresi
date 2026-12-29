@@ -12,8 +12,8 @@ Linkle açılan, kurulumsuz tarayıcı oyunu. Bir karalama çizersin, ayaklanır
 - "Bana bir tane ver": Terlik Nene, Demli (çay bardağı), Kıvırcık Patlıcan, Tek Çorap, Simit Rıza. Üstüne çizilir, boyanır; güçleri aynı şekil kuralından gelir. Tek başına oynarken rakip olurlar.
 - İki kişi aynı cihazda sırayla oynar; biri çizerken ve seçerken diğeri görmez (perde ekranı).
 - Maç sonunda kaydedilebilen poster.
-- Bu aşamada yok: uzaktan oynama, sunucu, puan tablosu, koleksiyon, boya bulaşması, ses.
-- 2. aşama: linkle iki telefondan oynama. Bu yüzden aynı girdi her cihazda aynı sonucu verir.
+- İki telefon: "Arkadaşına yolla". Bütün maç bağlantının içinde gider, sunucu ve hesap yok (ayrıntı `PLAN.md`).
+- Şimdilik yok: sunucu, puan tablosu, koleksiyon, boya bulaşması, ses.
 
 ## Görünüm
 Çocuk defterinden kaçmış pastel boya çizimleri: beyaz kâğıt, mavi defter çizgileri, taneli pastel boya dolgusu, elle çizilmiş eğri kenarlar. Mor, neon, parlama, gradyan, cam, yuvarlak kart ızgarası, emoji ve slogan yok. Yazı: Shantell Sans (`oyun/yazi`). Metinler kısa, sade, sevimli Türkçe. Kişisel ad ve bilgi repoya girmez.
@@ -23,18 +23,23 @@ Linkle açılan, kurulumsuz tarayıcı oyunu. Bir karalama çizersin, ayaklanır
 - Her adım küçük bir dövüş sahnesidir: yoklama, karşılıklı bir iki darbe, belirleyici hareket, sonuç. Belirleyici hareketi açılan hamleler belirler.
 - Her vuruş: gerilme, çok hızlı atış, temasta donma, darbenin geldiği yöne savrulma, toparlanma. Darbe alan her zaman vurulan yerinden tepki verir.
 - Aynı hamle çifti maç içinde hep aynı görünmez; çeşit, girdiden belirli seçilir.
+- Huy dövüşte görünür: her huyun gardı, bir büyük hareketi ve kısa lafları var (`koreografi.js`, `HUY_LAFLARI`). Yalnız görüntüdür.
+- Temas donması ağırlığa göre: yoklama ~3, belirleyici 10-12 kare (60 fps).
 - Çizgi film şiddeti: kan ve yara yok, toz, yıldız ve komik yüz var.
 
 ## Mimari
 Derleme ve bağımlılık yok; düz ES modülleri. Yayınlanan klasör yalnız `oyun/`.
 Çekirdek (DOM'suz, saf, testli):
 - `sekil.js` ölçü ve şekil güçleri · `murekkep.js` mürekkep · `boya.js` dolgu · `dovus.js` kurallar · `ad.js` ad ve huy · `iskelet.js` göz/kalça yerleri, IK (defter sitesinin `scribble.js` dosyasından uyarlandı) · `koreografi.js` zamandan poza
+- `paket.js` maçı bağlantıya çevirir, geleni sıkı doğrular, dökümden sıra ve skoru çıkarır
 Arayüz:
+- `kayit.js` süren linkli maçlar (localStorage; kapalıysa bellekte)
 - `kadro.js` hazır karakterler · `cizim.js` çizim ekranı · `pastel.js` pastel boya dokusu · `sahne.js` pozu çizer · `poster.js` · `ana.js` ekran akışı
 
 ### Değişmezler
 - **Belirlilik:** `sekil`, `murekkep`, `dovus`, `ad` içinde yalnız + − × ÷, `Math.sqrt`, `Math.floor/round/min/max/abs` ve tamsayı tohumlu üreteç. `Math.random`, `Date`, `Math.sin/hypot/pow` yok (motorlar arasında son basamak oynar). Güçler 0-100 tam sayı, dövüş tam sayıyla hesaplanır. Oyuncu a ile b yer değişince sonuç aynalanır.
 - **Poz = f(zaman):** koreografi durum tutmaz; `an(t)` aynı t için aynı pozu verir ve t'de süreklidir (ışınlanma yok). Görsel, sonucu asla değiştirmez.
+- **Bağlantı sürümü:** `sekil`, `murekkep`, `boya`, `dovus`, `ad` ya da `kadro` içinde sonucu, adı veya hazır çizimi değiştiren her düzeltmede `paket.js` içindeki `SURUM` artırılır; yoksa iki telefon farklı sonuç görür.
 - Hazır karaktere ya da belirli çizime özel güç yazılmaz.
 
 ### Veri
@@ -61,7 +66,7 @@ ad.js         adTak(resim) -> {ad, huy}   huy: baskın boyadan (kizgin, neseli, 
 iskelet.js    iskelet(resim) -> karakter birimiyle (100/S, merkez 0,0) gövde ve bağlantı yerleri + parçaları birleştiren kaydırmalar
 koreografi.js SAYFA=150 (yarı en), MASA=70
               dogus(isk, x, yon, t) , DOGUS_SURE ; bekle(isk, x, yon, t, huy)
-              raundKur(raunt, iskA, iskB) -> {sure, an(t) -> {a:Poz, b:Poz, kamera, yaprak}, olaylar:[...]}
+              raundKur(raunt, iskA, iskB, {huyA, huyB}={}) -> {sure, an(t) -> {a:Poz, b:Poz, kamera, yaprak}, olaylar:[...]}
 ```
 Dünya: x sağa, y aşağı; defter üstü y=0, masa y=MASA, defter x∈[-SAYFA,SAYFA]. a solda, b sağda.
 ```
@@ -78,13 +83,14 @@ olay   = { t, tur: 'kart'|'carpma'|'celme'|'blok'|'dusus'|'sayfa'|'bakisma', kim
 - Aynı Wi-Fi'da: `python3 -m http.server 8777 -d oyun`
 - Test (Windows PC'de): `python3 ~/.agents/skills/testler-windowsta/windowsta.py -- 'npm test'`
 - Baştan sona tur ve ekran görüntüsü: `araclar/tur.mjs` (başsız Chrome, `ekran/` klasörüne yazar)
-- Dövüşü kare kare görmek ve kare süresi: `araclar/serit.mjs` (beş uç çizim, `ekran/serit-*.jpg`)
+- Dövüşü kare kare görmek ve kare süresi: `araclar/serit.mjs` (`ekran/serit-*.jpg`; `--mac atil-celme --huy kizgin,asik`, belirleyici darbe 60 fps: `--yakin`)
 - `?hiz=8` dövüşü hızlandırır (yalnız deneme).
 - GitHub'a gönderme ve yayın: önce kullanıcıya sor.
 
 ## Durum
+- 2026-12-29: `iki-telefon` dalında linkle iki telefon, vurucu dövüş, huya göre laf ve hareket hazır; Windows'ta 29 test ve 6 tarayıcı turu geçti. Gerçek telefonda ve WhatsApp'ta denenmedi. `main`'e birleştirilmedi, GitHub'a gönderilmedi.
 - 2026-12-28: Dövüş yenilendi (kollar, eldivenler: a kırmızı, b mavi; yumruk, tekme, blok, baş üstüne atış, aparkat, süpürme). Göz boyu kafanın genişliğinden gelir; topuz, kulak, ponpon kafa sayılmaz. Kullanıcının görüşü bekleniyor.
 - 2026-12-28: 1. aşama (tek cihaz) hazır. Gerçek iPhone ve iPad'de denenmedi; "komik mi, çizmek rahat mı" sorusunun cevabı bekleniyor.
 - Düz http'de iPhone paylaşma menüsü açılmaz; poster basılı tutularak kaydedilir. https'te Paylaş düğmesi çıkar.
 - `ShantellSans.ttf` oyunun harflerine indirildi (102 KB). Yeni bir harf gerekirse listeye ekleyip tam yazıdan `araclar/yazi-kucult.py` ile yeniden üret.
-- Sıradaki: 2. aşama, linkle iki telefondan oynama.
+- Sıradaki: kullanıcının denemesi, sonra birleştirme ve yayın kararı (yayın olmadan bağlantı yalnız aynı Wi-Fi'da açılır).

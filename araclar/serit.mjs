@@ -37,6 +37,7 @@ const huylarSecim = huyArg >= 0 && process.argv[huyArg + 1]
   ? process.argv[huyArg + 1].split(',').map((s) => s.trim()).filter(Boolean)
   : null;
 const yakinMod = process.argv.includes('--yakin');
+const telefonMod = process.argv.includes('--telefon');
 if (process.argv.includes('--liste')) {
   console.log(Object.keys(MAC).join('\n'));
   process.exit(0);
@@ -45,10 +46,31 @@ const eslesmeler = secim < 0 ? Object.entries(MAC) : [[process.argv[secim + 1], 
 if (eslesmeler.some(([, m]) => !m)) {
   throw new Error('Maç seçimi: ' + Object.keys(MAC).join(', '));
 }
-const sayfa = `<canvas id=c></canvas><script type=module>
+const sayfa = `<style>@font-face{font-family:'Shantell Sans';src:url('./yazi/ShantellSans.ttf') format('truetype');font-weight:100 900;}</style><canvas id=c></canvas><script type=module>
 import {iskelet} from './js/iskelet.js'; import {raundKur,dogus} from './js/koreografi.js'; import {raunt} from './js/dovus.js';
 import {adTak} from './js/ad.js'; import {KADRO} from './js/kadro.js'; import {karakterSpriteHazirla} from './js/pastel.js'; import {sahneKur} from './js/sahne.js';
 const R=${JSON.stringify(R)}, W=220, H=220;
+await document.fonts.ready;
+window.telefonKare=async([ad1,ad2,ha,hb],huylar)=>{
+  const kur=(ad,ozelHuy)=>{const resim=ad.startsWith('kadro')?KADRO[ad[5]].resim:R[ad]; const isk=iskelet(resim); return {isk,sprite:karakterSpriteHazirla(resim,isk),huy:ozelHuy||adTak(resim).huy}};
+  const hA=huylar?.[0]||'kizgin', hB=huylar?.[1]||'asik';
+  const A=kur(ad1,hA),B=kur(ad2,hB), r=raunt(A.isk.guc,B.isk.guc,ha,hb), k=raundKur(r,A.isk,B.isk,{huyA:A.huy,huyB:B.huy});
+  const laf=k.olaylar.find(o=>o.tur==='laf')||{t:2.55,sure:0.9};
+  const hedefT=laf.t+laf.sure*0.38;
+  const t2=document.createElement('canvas'); t2.style.cssText='position:fixed;left:0;top:0;width:390px;height:844px'; document.body.append(t2);
+  const s=sahneKur(t2); s.boyutla();
+  let once=0, olayIdx=0;
+  for(let t=0;t<=hedefT+1e-6;t+=1/60){
+    const tt=Math.min(t,hedefT);
+    const p=k.an(tt);
+    while(olayIdx<k.olaylar.length && k.olaylar[olayIdx].t<=tt+.0001) s.olayEkle(k.olaylar[olayIdx++]);
+    s.ciz({a:{...A,poz:p.a},b:{...B,poz:p.b},kamera:p.kamera,yaprak:p.yaprak},tt-once);
+    once=tt;
+  }
+  const url=t2.toDataURL('image/jpeg',.9);
+  t2.remove();
+  return url;
+};
 window.serit=async([ad1,ad2,ha,hb],adim,huylar,yakin)=>{
   const kur=(ad,ozelHuy)=>{const resim=ad.startsWith('kadro')?KADRO[ad[5]].resim:R[ad]; const isk=iskelet(resim); return {isk,sprite:karakterSpriteHazirla(resim,isk),huy:ozelHuy||adTak(resim).huy}};
   const hA=huylar?.[0]||null, hB=huylar?.[1]||huylar?.[0]||null;
@@ -99,7 +121,7 @@ window.sure=async()=>{ const kur=i=>{const resim=KADRO[i].resim,isk=iskelet(resi
   t2.remove();const q=(i,u)=>o.map(x=>x[i]).sort((a,b)=>a-b)[Math.floor(o.length*u)].toFixed(1);return 'çizim ort/p95/en çok '+[.5,.95,.999].map(u=>q(0,u))+' ms, kare aralığı '+[.5,.95,.999].map(u=>q(1,u))+' ms';};
 window.hazir=true;</script>`;
 const kok = path.resolve('oyun');
-const tur = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
+const tur = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.ttf': 'font/ttf' };
 const server = http.createServer((q, r) => {
   if (q.url === '/serit') return r.writeHead(200, { 'content-type': 'text/html' }).end(sayfa);
   const f = path.join(kok, q.url.split('?')[0]);
@@ -136,10 +158,20 @@ try {
     await gonder('Emulation.setCPUThrottlingRate', { rate: 1 });
     await gonder('Emulation.clearDeviceMetricsOverride');
   }
-  for (const [id, m] of eslesmeler) {
-    const veri = await js(`serit(${JSON.stringify(m)},0.1,${JSON.stringify(huylarSecim)},${JSON.stringify(yakinMod)})`);
-    const ek = (huylarSecim ? '-' + huylarSecim.join('_') : '') + (yakinMod ? '-yakin' : '');
-    if (veri) { fs.writeFileSync(`ekran/serit-${id}${ek}.jpg`, Buffer.from(veri.split(',')[1], 'base64')); console.log(id + ek); }
+  if (telefonMod) {
+    await gonder('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    for (const [id, m] of eslesmeler) {
+      const veri = await js(`telefonKare(${JSON.stringify(m)},${JSON.stringify(huylarSecim)})`);
+      const ek = huylarSecim ? '-' + huylarSecim.join('_') : '';
+      if (veri) { fs.writeFileSync(`ekran/telefon-${id}${ek}.jpg`, Buffer.from(veri.split(',')[1], 'base64')); console.log('telefon-' + id + ek); }
+    }
+    await gonder('Emulation.clearDeviceMetricsOverride');
+  } else {
+    for (const [id, m] of eslesmeler) {
+      const veri = await js(`serit(${JSON.stringify(m)},0.1,${JSON.stringify(huylarSecim)},${JSON.stringify(yakinMod)})`);
+      const ek = (huylarSecim ? '-' + huylarSecim.join('_') : '') + (yakinMod ? '-yakin' : '');
+      if (veri) { fs.writeFileSync(`ekran/serit-${id}${ek}.jpg`, Buffer.from(veri.split(',')[1], 'base64')); console.log(id + ek); }
+    }
   }
 } finally {
   b.kill(); server.close();
