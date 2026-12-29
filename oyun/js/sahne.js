@@ -1150,8 +1150,8 @@ export function hamlePozuCiz(tuval, karakter, hamle) {
   ctx.clearRect(0, 0, w, h);
 
   const isk = karakter.isk;
-  const olcek = Math.min(w / 174, h / 140);
-  ctx.translate(w * .41, h * .88);
+  const olcek = Math.min(w / 200, h / 140);
+  ctx.translate(w * .37, h * .88);
   ctx.scale(olcek, olcek);
   karakterCiz(ctx, karakter.sprite, isk, hamleVitrini(isk, hamle), karakter.huy);
   ctx.restore();

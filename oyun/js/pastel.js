@@ -335,6 +335,12 @@ export function pastelLekeUret({
   noktalar.push([...noktalar[0]]);
 
   if (!kesikli) {
+    // Altına kâğıt: sahnenin üstündeki düğmeden arkadaki seyirci görünmesin.
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    yumusakYol(ctx, noktalar);
+    ctx.closePath();
+    ctx.fill();
     pastelSekilBoya(
       ctx,
       (c) => {

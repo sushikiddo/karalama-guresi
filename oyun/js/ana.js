@@ -452,16 +452,16 @@ function hamleSecimiAc(taraf) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const zeminY = h * 0.84;
-    const olcek = Math.min(w, h) / 145;
+    const olcek = Math.min(w / 185, h / 145); // öndeki yumruk sağa taşar, ona yer kalsın
     ctx.strokeStyle = 'rgba(30, 27, 24, 0.35)';
     ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(w * 0.16, zeminY);
-    ctx.quadraticCurveTo(w * 0.5, zeminY + 2, w * 0.84, zeminY - 1);
+    ctx.moveTo(w * 0.04, zeminY);
+    ctx.quadraticCurveTo(w * 0.37, zeminY + 2, w * 0.7, zeminY - 1);
     ctx.stroke();
 
-    ctx.translate(w * 0.5, zeminY);
+    ctx.translate(w * 0.37, zeminY);
     ctx.scale(olcek, olcek);
     karakterCiz(ctx, kisi.sprite, kisi.isk, poz, kisi.huy);
     ctx.restore();

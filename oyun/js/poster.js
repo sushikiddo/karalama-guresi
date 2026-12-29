@@ -241,19 +241,6 @@ export function posterUret({
     bakX: 0.2,
   });
 
-  // Kazananın adı kocaman el yazısıyla
-  ctx.save();
-  const adBoy = satirSigdir(ctx, kazanan.ad, W - 160, 74);
-  ctx.font = `800 ${adBoy}px "Shantell Sans", cursive, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 12;
-  ctx.strokeStyle = '#ffffff';
-  ctx.strokeText(kazanan.ad, W / 2, 760);
-  ctx.fillStyle = '#1e1b18';
-  ctx.fillText(kazanan.ad, W / 2, 760);
-  ctx.restore();
-
   // Skor (sol altta sarı pastel leke üstünde)
   ctx.save();
   ctx.translate(278, 935);
@@ -293,6 +280,19 @@ export function posterUret({
     bakX: 0,
   });
   sersemYildizlarCiz(ctx, 745, 920);
+
+  // Kazananın adı kocaman el yazısıyla
+  ctx.save();
+  const adBoy = satirSigdir(ctx, kazanan.ad, W - 160, 74);
+  ctx.font = `800 ${adBoy}px "Shantell Sans", cursive, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 12;
+  ctx.strokeStyle = '#ffffff';
+  ctx.strokeText(kazanan.ad, W / 2, 760);
+  ctx.fillStyle = '#1e1b18';
+  ctx.fillText(kazanan.ad, W / 2, 760);
+  ctx.restore();
 
   // Maç özeti: büyük, okunaklı, her rauntta belirleyici sebep cümlesiyle!
   ctx.save();

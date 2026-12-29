@@ -631,7 +631,7 @@ button:focus-visible, a:focus-visible {
 }
 
 .hamle-canli-sarici {
-  width: clamp(104px, 28vw, 176px);
+  width: clamp(120px, 33vw, 212px);
   height: clamp(104px, 24dvh, 172px);
   flex-shrink: 0;
 }
@@ -997,6 +997,13 @@ button:focus-visible, a:focus-visible {
   gap: 12px;
 }
 
+/* Dik telefonda afiş, sağ üstteki ses düğmelerinin altından başlar. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .ekran-poster { padding-top: calc(58px + var(--guvenli-ust)); }
+  .poster-cerceve,
+  .poster-resim { max-height: calc(100dvh - 180px - var(--guvenli-ust) - var(--guvenli-alt)); }
+}
+
 /* ==================== YATAY TELEFON (844x390 vb.) ==================== */
 @media (max-height: 500px) and (orientation: landscape) {
   .giris-ic {
@@ -1048,7 +1055,7 @@ button:focus-visible, a:focus-visible {
   }
 
   .hamle-canli-sarici {
-    width: 82px;
+    width: 100px;
     height: 76px;
   }
 
@@ -1091,7 +1098,9 @@ button:focus-visible, a:focus-visible {
 
   .raunt-baslik { font-size: 1.35rem; }
   .raunt-sebep { font-size: 0.84rem; }
-  .raunt-ek-not { font-size: 0.82rem; }
+  .raunt-ek-not { font-size: 0.82rem; max-width: 250px; }
+  .kisi-not { max-width: 190px; }
+  .tanisma-sag .kisi-not { margin-left: auto; }
   .raunt-katman .dugme { min-height: 44px; padding: 8px 20px; font-size: 0.96rem; }
 
   .poster-ic {
