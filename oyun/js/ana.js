@@ -6,6 +6,7 @@ import { dogus, DOGUS_SURE, bekle, raundKur } from './koreografi.js';
 import { KADRO, resimKopyala } from './kadro.js';
 import { karakterSpriteHazirla, pastelArayuzLekeleriKur, pastelBellegiUnut } from './pastel.js';
 import { cizimKur } from './cizim.js';
+import { olaySesi, savurSesi, SAVUR_ONCE, sesDurumu, sesKur, sesSahnesi } from './ses.js';
 import { sahneKur, karakterCiz, hamlePozuCiz, sahneBellegiUnut, dunyaPastelHazirla } from './sahne.js';
 import { posterUret } from './poster.js';
 import { sadelestir, ekSadelestir, paketle, coz, macCozumle } from './paket.js';
@@ -220,6 +221,7 @@ function ekranAc(ad) {
     el.hidden = k !== gorunen;
   }
   rauntKatman.hidden = ad !== 'raunt';
+  sesSahnesi(ad === 'dovus');
 }
 
 // ==================== 1. GİRİŞ CANLI KARALAMA ====================
@@ -538,6 +540,7 @@ function dovusBaslat(sonuc = raunt(durum.a.guc, durum.b.guc, durum.hamA, durum.h
   durum.dovusSure = Math.max(0.5, kor.sure ?? 3);
 
   let olayIdx = 0;
+  let savurIdx = 0;
   let oncekiZaman = performance.now();
 
   function kare(simdi) {
@@ -545,6 +548,7 @@ function dovusBaslat(sonuc = raunt(durum.a.guc, durum.b.guc, durum.hamA, durum.h
     oncekiZaman = simdi;
     durum.dovusT += gercekDt * hiz;
 
+    while (savurIdx < olaylar.length && (olaylar[savurIdx].t ?? 0) - SAVUR_ONCE <= durum.dovusT) savurSesi(olaylar[savurIdx++]);
     while (olayIdx < olaylar.length && (olaylar[olayIdx].t ?? 0) <= durum.dovusT) {
       const ol = olaylar[olayIdx++];
       const adim = typeof ol.adim === 'number' ? sonuc.adimlar[ol.adim] : ol.adim;
@@ -571,6 +575,7 @@ function dovusBaslat(sonuc = raunt(durum.a.guc, durum.b.guc, durum.hamA, durum.h
           }
         }
         dovusSahne.olayEkle(ol);
+        olaySesi(ol);
       }
     }
 
@@ -808,6 +813,7 @@ window.addEventListener('contextrestored', () => {
 
 window.__oyun = {
   get ekran() { return durum.ekran; },
+  get ses() { return sesDurumu(); },
   get mod() { return durum.mod; },
   get rauntNo() { return durum.rauntNo; },
   get skor() { return { ...durum.skor }; },
@@ -1194,6 +1200,7 @@ btnLinkSonuc.addEventListener('click', () => {
 });
 window.addEventListener('hashchange', linkOku);
 
+sesKur({ btnMuzik: document.getElementById('btn-muzik'), btnEfekt: document.getElementById('btn-efekt') });
 girisBaslat();
 linkOku();
 // Sahne dokusu ağırdır: dövüşün ilk karesini bekletmesin diye girişte hazırlanır.

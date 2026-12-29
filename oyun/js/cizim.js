@@ -34,6 +34,8 @@ export function cizimKur(el, { onBitti }) {
   const btnGeriAl = el.querySelector('#btn-geri-al');
   const btnTemizle = el.querySelector('#btn-temizle');
   const btnHazirVer = el.querySelector('#btn-hazir-ver');
+  const notEl = el.querySelector('#cizim-not');
+  const btnNot = el.querySelector('#btn-cizim-not');
 
   let acik = false;
   let ekMod = false;
@@ -71,6 +73,12 @@ export function cizimKur(el, { onBitti }) {
     uyariZamanlayici = setTimeout(() => {
       uyariEl.hidden = true;
     }, sure);
+  }
+
+  /** "Ne çizeyim?" notu boş sayfada durur, ilk dokunuşta çekilir. */
+  function notGoster(acikMi) {
+    notEl.hidden = !acikMi;
+    btnNot.setAttribute('aria-expanded', String(acikMi));
   }
 
   function gorunumHesapla() {
@@ -287,6 +295,7 @@ export function cizimKur(el, { onBitti }) {
     if (aktifPointerId !== null) return;
 
     e.preventDefault();
+    notGoster(false);
     const p = ekrandanSayfaya(e.clientX, e.clientY);
 
     if (arac !== 'kalem' && !ekMod) {
@@ -366,6 +375,8 @@ export function cizimKur(el, { onBitti }) {
     d.addEventListener('click', () => aracSec(d.dataset.renk));
   }
 
+  btnNot.addEventListener('click', () => notGoster(notEl.hidden));
+
   btnGeriAl.addEventListener('click', () => {
     if (aktifPointerId !== null) cizgiBitir(true);
     if (gecmis.length === 0) return;
@@ -388,6 +399,7 @@ export function cizimKur(el, { onBitti }) {
     resim = { cizgiler: [], boyalar: [] };
     hazirKadroId = null;
     hazirDegisti = false;
+    notGoster(true);
     ciz();
   });
 
@@ -404,6 +416,7 @@ export function cizimKur(el, { onBitti }) {
     resim = resimKopyala(karakter.resim);
     hazirKadroId = karakter.id;
     hazirDegisti = false;
+    notGoster(false);
     uyariGoster(karakter.ad, 1400);
     ciz();
   });
@@ -469,6 +482,8 @@ export function cizimKur(el, { onBitti }) {
       btnHazirVer.hidden = false;
     }
 
+    btnNot.hidden = ekMod;
+    notGoster(!ekMod && resim.cizgiler.length === 0);
     requestAnimationFrame(() => boyutla());
   }
 

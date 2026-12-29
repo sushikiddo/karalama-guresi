@@ -132,7 +132,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 fs.mkdirSync('ekran', { recursive: true });
 const profil = fs.mkdtempSync(path.resolve('ekran/.chrome-'));
 const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((f) => fs.existsSync(f));
-const b = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profil}`, '--window-size=1000,1000', 'about:blank'], { stdio: 'ignore' });
+const b = spawn(chrome, ['--headless=new', '--mute-audio', '--remote-debugging-port=0', `--user-data-dir=${profil}`, '--window-size=1000,1000', 'about:blank'], { stdio: 'ignore' });
 let hata = 0;
 try {
   let p;

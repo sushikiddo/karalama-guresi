@@ -1,5 +1,6 @@
 import { hamleVitrini, SAYFA, MASA } from './koreografi.js';
 import { karakterSpriteBas, pastelSekilBoya, mumsuCizgiCiz, elCokgenNoktalari, RENKLER, tohumluUretec } from './pastel.js';
+import { seyirciBellegiUnut, seyirciCiz, seyirciHazirla } from './seyirci.js';
 
 const AZ_HAREKET = () =>
   typeof window !== 'undefined' &&
@@ -652,6 +653,7 @@ let _dunyaSprite = null;
 /** Grafik belleği kaybolunca sahne dokusu yeniden pişirilsin. */
 export function sahneBellegiUnut() {
   _dunyaSprite = null;
+  seyirciBellegiUnut();
 }
 
 export function dunyaPastelHazirla() {
@@ -664,12 +666,19 @@ export function dunyaPastelHazirla() {
   const boy = 1140;
   const px = 2;
 
-  const tuval = document.createElement('canvas');
-  tuval.width = en * px;
-  tuval.height = boy * px;
-  const ctx = tuval.getContext('2d');
-  ctx.scale(px, px);
-  ctx.translate(-x0, -y0);
+  // İki kat: arkası (gök, tepe) ve önü (masa, defter). Seyirci ikisinin arasında durur.
+  const katKur = (ust, alt) => {
+    const tuval = document.createElement('canvas');
+    tuval.width = en * px;
+    tuval.height = (alt - ust) * px;
+    const c = tuval.getContext('2d');
+    c.scale(px, px);
+    c.translate(-x0, -ust);
+    return { tuval, c, x0, y0: ust, en, boy: alt - ust };
+  };
+  const arka = katKur(y0, MASA);
+  const on = katKur(-20, y0 + boy);
+  let ctx = arka.c;
 
   // 1) Beyaz kâğıt zemin (çocuk resim defteri)
   ctx.fillStyle = '#ffffff';
@@ -841,6 +850,7 @@ export function dunyaPastelHazirla() {
     );
   }
 
+  ctx = on.c;
   // 6) Ahşap okul sırası (pastel kahve tarama)
   const masaUst = MASA - 22;
   pastelSekilBoya(
@@ -1016,7 +1026,8 @@ export function dunyaPastelHazirla() {
     ctx.stroke();
   }
 
-  _dunyaSprite = { tuval, x0, y0, en, boy };
+  seyirciHazirla();
+  _dunyaSprite = { arka, on };
   return _dunyaSprite;
 }
 
@@ -1159,6 +1170,7 @@ export function sahneKur(tuval) {
   let sozler = [];
   let sarsinti = 0;
   let efektTohum = 1;
+  const heyecan = { a: 0, b: 0 };
 
   function boyutla() {
     const rect = tuval.getBoundingClientRect();
@@ -1173,6 +1185,7 @@ export function sahneKur(tuval) {
     parcaciklar = [];
     sozler = [];
     sarsinti = 0;
+    heyecan.a = heyecan.b = 0;
   }
 
   function olayEkle(olay) {
@@ -1184,6 +1197,11 @@ export function sahneKur(tuval) {
     const ox = olay.x ?? 0;
     const oy = olay.y ?? -35;
     const guc = Math.max(0.5, Math.min(1.8, olay.guc ?? 1));
+
+    // Vuran tarafın seyircisi coşar, öbür taraf irkilir; düşüşte kazananınki uzun sürer.
+    const taraf = olay.vuran === 0 || olay.vuran === 1 ? 'ab'[olay.vuran] : tur === 'dusus' ? (olay.kim === 'a' ? 'b' : 'a') : null;
+    const cosku = tur === 'dusus' ? 1.9 : tur === 'darbe' || tur === 'bakisma' ? 0.4 : 1;
+    for (const k of ['a', 'b']) heyecan[k] = Math.max(heyecan[k], !taraf || k === taraf ? cosku : cosku * 0.2);
 
     const havuz = SES_SOZLERI[tur];
     if (havuz) {
@@ -1239,6 +1257,7 @@ export function sahneKur(tuval) {
   }
 
   function efektGuncelle(dt) {
+    for (const k of ['a', 'b']) heyecan[k] = Math.max(0, heyecan[k] - dt * 0.9);
     if (sarsinti > 0) sarsinti = Math.max(0, sarsinti - dt * 26);
 
     for (let i = parcaciklar.length - 1; i >= 0; i--) {
@@ -1459,7 +1478,19 @@ export function sahneKur(tuval) {
 
     // Tek seferde pişirilmiş pastel dünya (gök, güneş, bulutlar, tepeler, masa, defter)
     const dunya = dunyaPastelHazirla();
-    ctx.drawImage(dunya.tuval, dunya.x0, dunya.y0, dunya.en, dunya.boy);
+    const katCiz = (k) => ctx.drawImage(k.tuval, k.x0, k.y0, k.en, k.boy);
+    const yariEn = cssW / olcek / 2;
+    const izleyici = {
+      zaman: performance.now() / 1000,
+      heyecan: { a: Math.min(1, heyecan.a), b: Math.min(1, heyecan.b) },
+      bakX: ((durum?.a?.poz?.x ?? 0) + (durum?.b?.poz?.x ?? 0)) / 2,
+      sakin: AZ_HAREKET(),
+      solSinir: (kam.x ?? 0) - yariEn,
+      sagSinir: (kam.x ?? 0) + yariEn,
+    };
+    katCiz(dunya.arka);
+    seyirciCiz(ctx, false, izleyici);
+    katCiz(dunya.on);
 
     // Çevrilen büyük beyaz çizgili yaprak (karakterlerin arkasında veya süpürürken)
     cevrilenYaprakCiz(ctx, durum?.yaprak ?? null);
@@ -1471,6 +1502,7 @@ export function sahneKur(tuval) {
       karakterCiz(ctx, k.sprite, k.isk, k.poz, k.huy);
     }
 
+    seyirciCiz(ctx, true, izleyici);
     efektleriCiz();
     ctx.restore();
 

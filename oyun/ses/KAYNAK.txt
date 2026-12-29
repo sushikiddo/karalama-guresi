@@ -1,0 +1,12 @@
+Bütün kayıtlar kamu malıdır (CC0 1.0). Kesilip düzeyleri ayarlandı: araclar/ses-hazirla.py
+
+hafif, agir, dusus, blok1: "37 hits/punches", Independent.nu / qubodup
+  https://opengameart.org/content/37-hitspunches
+blok2, blok3: "Thwack Sounds", Jordan Irwin (AntumDeluge)
+  https://opengameart.org/content/thwack-sounds
+savur: "Swishes Sound Pack"
+  https://opengameart.org/content/swishes-sound-pack
+alkis: "Well Done", qubodup
+  https://opengameart.org/content/well-done
+muzik: "Brassy Bubbles"
+  https://opengameart.org/node/184648

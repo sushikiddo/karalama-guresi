@@ -1479,3 +1479,113 @@ button:focus-visible, a:focus-visible {
     max-height: calc(100dvh - 240px);
   }
 }
+
+/* ==================== ÇİZİM NOTU ==================== */
+.cizim-ust-sag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cizim-not-dugme {
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--murekkep);
+}
+
+.cizim-not {
+  position: absolute;
+  z-index: 4;
+  top: 47%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-1.2deg);
+  width: min(300px, 84vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--murekkep);
+  pointer-events: none;
+}
+
+.cizim-not[hidden] { display: none; }
+
+.cizim-not-resim {
+  width: 190px;
+  fill: #ffffff;
+  stroke: var(--murekkep);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cizim-not-resim .ok { fill: none; stroke: var(--kirmizi); }
+.cizim-not-resim path:nth-of-type(4) { fill: none; }
+.cizim-not-resim .goz { stroke-width: 2; }
+.cizim-not-resim .bebek { fill: var(--murekkep); stroke: none; }
+
+.cizim-not-ana {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.cizim-not-liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: var(--murekkep-acik);
+}
+
+.cizim-not-liste b { color: var(--murekkep); }
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .cizim-not {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 22px;
+    align-items: center;
+    width: max-content;
+    max-width: 92vw;
+  }
+  .cizim-not[hidden] { display: none; }
+  .cizim-not-resim { width: 150px; }
+  .cizim-not-ana { grid-column: 1; font-size: 1.05rem; }
+  .cizim-not-liste { grid-column: 2; grid-row: 1 / 3; font-size: 0.92rem; line-height: 1.35; }
+}
+
+@media (min-width: 700px) and (min-height: 700px) {
+  .cizim-not { width: 420px; gap: 10px; }
+  .cizim-not-resim { width: 270px; }
+  .cizim-not-ana { font-size: 1.6rem; }
+  .cizim-not-liste { font-size: 1.25rem; }
+}
+
+/* ==================== SES DÜĞMELERİ ==================== */
+.ses-dugmeler {
+  position: absolute;
+  z-index: 9;
+  top: calc(8px + var(--guvenli-ust));
+  right: calc(10px + var(--guvenli-sag));
+  display: flex;
+  gap: 4px;
+}
+
+.ses-dugmeler .ses-kapali { display: none; stroke: var(--kirmizi); stroke-width: 3; }
+.ses-dugmeler [aria-pressed="false"] .ses-kapali { display: inline; }
+
+/* Çizerken ve hamle seçerken yer dar: düğmeler çekilir. Sahnede alt köşeye iner. */
+[data-ekran="cizim"] .ses-dugmeler,
+[data-ekran="hamle"] .ses-dugmeler { display: none; }
+
+[data-ekran="tanisma"] .ses-dugmeler,
+[data-ekran="dovus"] .ses-dugmeler,
+[data-ekran="raunt"] .ses-dugmeler {
+  top: auto;
+  bottom: calc(10px + var(--guvenli-alt));
+}

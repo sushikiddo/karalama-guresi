@@ -13,7 +13,10 @@ Linkle açılan, kurulumsuz tarayıcı oyunu. Bir karalama çizersin, ayaklanır
 - İki kişi aynı cihazda sırayla oynar; biri çizerken ve seçerken diğeri görmez (perde ekranı).
 - Maç sonunda kaydedilebilen poster.
 - İki telefon: "Arkadaşına yolla". Bütün maç bağlantının içinde gider, sunucu ve hesap yok (ayrıntı `PLAN.md`).
-- Şimdilik yok: sunucu, puan tablosu, koleksiyon, boya bulaşması, ses.
+- Boş çizim sayfasında "ne çizeyim" notu durur: göz, kol, bacağı oyun takar; şeklin ne işe yaradığı. İlk dokunuşta kapanır, `?` ile açılır. (2026-12-29)
+- Vuruş sesleri gerçek kayıttır, kodla üretilmez. Müzik ve vuruş sesi ayrı ayrı açılıp kapanır, seçim hatırlanır. (2026-12-29)
+- Dövüşü arkadan ve önden karalama seyirciler izler; vuran tarafın seyircisi coşar. (2026-12-29)
+- Şimdilik yok: sunucu, puan tablosu, koleksiyon, boya bulaşması.
 
 ## Görünüm
 Çocuk defterinden kaçmış pastel boya çizimleri: beyaz kâğıt, mavi defter çizgileri, taneli pastel boya dolgusu, elle çizilmiş eğri kenarlar. Mor, neon, parlama, gradyan, cam, yuvarlak kart ızgarası, emoji ve slogan yok. Yazı: Shantell Sans (`oyun/yazi`). Metinler kısa, sade, sevimli Türkçe. Kişisel ad ve bilgi repoya girmez.
@@ -34,7 +37,7 @@ Derleme ve bağımlılık yok; düz ES modülleri. Yayınlanan klasör yalnız `
 - `paket.js` maçı bağlantıya çevirir, geleni sıkı doğrular, dökümden sıra ve skoru çıkarır
 Arayüz:
 - `kayit.js` süren linkli maçlar (localStorage; kapalıysa bellekte)
-- `kadro.js` hazır karakterler · `cizim.js` çizim ekranı · `pastel.js` pastel boya dokusu · `sahne.js` pozu çizer · `poster.js` · `ana.js` ekran akışı
+- `kadro.js` hazır karakterler · `cizim.js` çizim ekranı · `pastel.js` pastel boya dokusu · `sahne.js` pozu çizer · `seyirci.js` seyirciler · `ses.js` vuruş sesi ve müzik (olaydan ses; kayıtlar `oyun/ses`, kaynakları `KAYNAK.txt`) · `poster.js` · `ana.js` ekran akışı
 
 ### Değişmezler
 - **Belirlilik:** `sekil`, `murekkep`, `dovus`, `ad` içinde yalnız + − × ÷, `Math.sqrt`, `Math.floor/round/min/max/abs` ve tamsayı tohumlu üreteç. `Math.random`, `Date`, `Math.sin/hypot/pow` yok (motorlar arasında son basamak oynar). Güçler 0-100 tam sayı, dövüş tam sayıyla hesaplanır. Oyuncu a ile b yer değişince sonuç aynalanır.
@@ -89,6 +92,7 @@ olay   = { t, tur: 'kart'|'carpma'|'celme'|'blok'|'dusus'|'sayfa'|'bakisma', kim
 - Canlıyı denemek: `node araclar/tur.mjs --adres https://sushikiddo.github.io/karalama-guresi` (Windows'ta).
 
 ## Durum
+- 2026-12-29: Çizim notu, seyirciler, gerçek vuruş sesleri ve müzik eklendi. Windows'ta 29 test ve 6 tarayıcı turu geçti; sesleri Astra dinledi. Yayına gönderilmedi, iPhone simülatöründe denenmedi.
 - 2026-12-29: Yayında: https://sushikiddo.github.io/karalama-guresi/ . Linkle iki telefon, vurucu dövüş, huya göre laf ve hareket hazır. Canlı adreste 6 tarayıcı turu geçti; gerçek telefonda ve WhatsApp'ta denenmedi.
 - 2026-12-28: Dövüş yenilendi (kollar, eldivenler: a kırmızı, b mavi; yumruk, tekme, blok, baş üstüne atış, aparkat, süpürme). Göz boyu kafanın genişliğinden gelir; topuz, kulak, ponpon kafa sayılmaz. Kullanıcının görüşü bekleniyor.
 - 2026-12-28: 1. aşama (tek cihaz) hazır. Gerçek iPhone ve iPad'de denenmedi; "komik mi, çizmek rahat mı" sorusunun cevabı bekleniyor.

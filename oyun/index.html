@@ -80,8 +80,31 @@
             <span id="murekkep-yazi" class="murekkep-yazi">Dolu</span>
           </div>
         </div>
-        <button id="btn-cizim-hazir" class="dugme dugme-ana dugme-kucuk" type="button">Hazır</button>
+        <div class="cizim-ust-sag">
+          <button id="btn-cizim-not" class="arac-dugme cizim-not-dugme" type="button" aria-label="Ne çizeyim?" title="Ne çizeyim?" aria-expanded="false" aria-controls="cizim-not">?</button>
+          <button id="btn-cizim-hazir" class="dugme dugme-ana dugme-kucuk" type="button">Hazır</button>
+        </div>
       </header>
+
+      <!-- İlk çizgide kaybolan not; dokunuşu engellemez -->
+      <aside id="cizim-not" class="cizim-not" aria-label="Ne çizeyim?">
+        <svg class="cizim-not-resim" viewBox="0 0 190 84" aria-hidden="true">
+          <path d="M22 44 Q20 16 44 15 Q70 13 69 42 Q71 68 45 69 Q21 69 22 44 Z" />
+          <path class="ok" d="M84 43 Q94 38 104 42 M97 35 L105 42 L97 49" />
+          <path d="M126 38 Q124 12 148 11 Q173 10 172 37 Q174 62 148 63 Q125 63 126 38 Z" />
+          <path d="M139 62 L137 78 L130 79 M158 62 L161 78 L168 79 M126 42 Q114 46 116 34 M172 42 Q184 46 183 33" />
+          <circle class="goz" cx="142" cy="32" r="6.5" /><circle class="goz" cx="157" cy="32" r="6.5" />
+          <circle class="bebek" cx="144" cy="33" r="2.6" /><circle class="bebek" cx="159" cy="33" r="2.6" />
+        </svg>
+        <p class="cizim-not-ana">Göz, kol, bacak çizme.<br>Onlar kendi çıkıyor!</p>
+        <ul class="cizim-not-liste">
+          <li><b>Geniş</b> ağır olur, zor itilir</li>
+          <li><b>Uzun</b> uzağa vurur, kolay devrilir</li>
+          <li><b>Sivri</b> sert vurur</li>
+          <li><b>Yuvarlak</b> düşünce kalkar</li>
+          <li><b>Boya</b> huyunu değiştirir</li>
+        </ul>
+      </aside>
 
       <div id="cizim-uyari" class="uyari-balon" role="status" aria-live="polite" hidden></div>
 
@@ -280,6 +303,14 @@
         </div>
       </div>
     </section>
+    <div class="ses-dugmeler" role="group" aria-label="Ses">
+      <button id="btn-muzik" class="arac-dugme" type="button" aria-pressed="true" aria-label="Müzik">
+        <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 21 V7 L21 5 V18" /><ellipse cx="7.5" cy="21" rx="3" ry="2.4" /><ellipse cx="18.5" cy="18.4" rx="3" ry="2.4" /><path class="ses-kapali" d="M4 4 L24 25" /></svg>
+      </button>
+      <button id="btn-efekt" class="arac-dugme" type="button" aria-pressed="true" aria-label="Vuruş sesleri">
+        <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 11 H9 L15 6 V22 L9 17 H4 Z M19 10 Q22 14 19 18 M22 7 Q27 14 22 21" /><path class="ses-kapali" d="M4 4 L24 25" /></svg>
+      </button>
+    </div>
     <p id="link-uyari" class="link-uyari" role="status" hidden></p>
   </main>
 

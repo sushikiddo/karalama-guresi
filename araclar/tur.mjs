@@ -291,6 +291,9 @@ async function turCalistir({ ad, w, h, mobil, mod }) {
     await tikla(mod === 'tek' ? '#btn-tek' : '#btn-iki');
     await bekleEkran('cizim');
     await sleep(160);
+    const notAcik = () => js("!document.getElementById('cizim-not').hidden");
+    if (!await notAcik()) hatalar.push('Çizim notu boş sayfada görünmüyor');
+    await ekranCek('02-not');
 
     // 1. Oyuncu çizimi: kapalı bir şekil çiz + pastel boya ile doldur
     const cx = w * 0.5;
@@ -302,6 +305,7 @@ async function turCalistir({ ad, w, h, mobil, mod }) {
       halka.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 1.1]);
     }
     await cizYol(halka);
+    if (await notAcik()) hatalar.push('Çizim notu çizmeye başlayınca kapanmadı');
     // Kırmızı pastel seçip içine doldur
     await tikla('.boya-dugme[data-renk="kirmizi"]');
     await mouse('mousePressed', cx, cy, 1);
@@ -345,6 +349,13 @@ async function turCalistir({ ad, w, h, mobil, mod }) {
     await bekleEkran('tanisma');
     await sleep(450);
     await ekranCek('04-tanisma');
+    for (let i = 0; i < 30 && (await js('__oyun.ses.yuklenen')) < 19; i++) await sleep(100);
+    const ses = await js('__oyun.ses');
+    if (!ses.calisiyor || ses.yuklenen !== 19 || !(ses.muzikDuzey > 0)) hatalar.push(`Ses açılmadı: ${JSON.stringify(ses)}`);
+    await tikla('#btn-muzik');
+    await sleep(700);
+    const susan = await js('__oyun.ses');
+    if (susan.muzik || susan.muzikDuzey > 0.03 || await js("document.getElementById('btn-muzik').getAttribute('aria-pressed')") !== 'false') hatalar.push(`Müzik kapanmadı: ${JSON.stringify(susan)}`);
     await tikla('#btn-tanisma-devam');
 
     // Maç sonuna (poster ekranına) kadar rauntları oyna
