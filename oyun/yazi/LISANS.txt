@@ -1,1 +1,2 @@
 Kalam (Indian Type Foundry) ve Shantell Sans (Shantell Martin, Arrow Type): SIL Open Font License 1.1, https://openfontlicense.org
+ShantellSans.ttf yalnız oyunun kullandığı harflere indirilmiştir (araclar/yazi-kucult.py).

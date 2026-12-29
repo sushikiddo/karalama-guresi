@@ -86,5 +86,5 @@ olay   = { t, tur: 'kart'|'carpma'|'celme'|'blok'|'dusus'|'sayfa'|'bakisma', kim
 - 2026-12-28: Dövüş yenilendi (kollar, eldivenler: a kırmızı, b mavi; yumruk, tekme, blok, baş üstüne atış, aparkat, süpürme). Göz boyu kafanın genişliğinden gelir; topuz, kulak, ponpon kafa sayılmaz. Kullanıcının görüşü bekleniyor.
 - 2026-12-28: 1. aşama (tek cihaz) hazır. Gerçek iPhone ve iPad'de denenmedi; "komik mi, çizmek rahat mı" sorusunun cevabı bekleniyor.
 - Düz http'de iPhone paylaşma menüsü açılmaz; poster basılı tutularak kaydedilir. https'te Paylaş düğmesi çıkar.
-- Yayından önce `ShantellSans.ttf` (1,3 MB) küçültülmeli.
+- `ShantellSans.ttf` oyunun harflerine indirildi (102 KB). Yeni bir harf gerekirse listeye ekleyip tam yazıdan `araclar/yazi-kucult.py` ile yeniden üret.
 - Sıradaki: 2. aşama, linkle iki telefondan oynama.
