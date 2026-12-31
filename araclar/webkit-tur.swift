@@ -1,4 +1,4 @@
-// Oyunu Safari motorunda (WebKit) dört iPhone boyunda sessizce oynatır. Yalnız Mac, Xcode gerekir; simülatör gerekmez.
+// Oyunu Safari motorunda (WebKit) dört iPhone boyunda sessizce oynatır. Yalnız Mac, Command Line Tools yeter; Xcode ve simülatör gerekmez.
 // Kullanım: CLAUDE.md, "Çalıştırma".
 import AppKit
 import WebKit
