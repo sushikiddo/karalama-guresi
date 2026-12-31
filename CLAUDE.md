@@ -87,13 +87,13 @@ olay   = { t, tur: 'kart'|'carpma'|'celme'|'blok'|'dusus'|'sayfa'|'bakisma', kim
 - Test (Windows PC'de): `python3 ~/.agents/skills/testler-windowsta/windowsta.py -- 'npm test'`
 - Baştan sona tur ve ekran görüntüsü: `araclar/tur.mjs` (başsız Chrome, `ekran/` klasörüne yazar)
 - Dövüşü kare kare görmek ve kare süresi: `araclar/serit.mjs` (`ekran/serit-*.jpg`; `--mac atil-celme --huy kizgin,asik`, belirleyici darbe 60 fps: `--yakin`)
-- Safari motorunda (Mac, ~1 dk, sessiz): sunucu açıkken `mkdir -p ekran/webkit; DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun swiftc -swift-version 5 araclar/webkit-tur.swift -o /tmp/webkit-tur && /tmp/webkit-tur http://localhost:8777 ekran/webkit`
+- Safari motorunda (Mac, ~1 dk, sessiz): sunucu açıkken `mkdir -p ekran/webkit; xcrun swiftc -swift-version 5 araclar/webkit-tur.swift -o /tmp/webkit-tur && /tmp/webkit-tur http://localhost:8777 ekran/webkit`
 - `?hiz=8` dövüşü hızlandırır (yalnız deneme).
 - `main`'e gönderilen `oyun/` değişikliği kendiliğinden yayına çıkar (`.github/workflows/yayin.yml`). Göndermeden önce kullanıcıya sor.
 - Canlıyı denemek: `node araclar/tur.mjs --adres https://sushikiddo.github.io/karalama-guresi` (Windows'ta).
 
 ## Durum
-- 2026-12-29: Çizim notu, seyirciler, gerçek vuruş sesleri ve müzik eklendi. Windows'ta 29 test ve 6 tarayıcı turu geçti; sesleri Astra dinledi. iPhone simülatörü yerine (9 GB indirme istenmedi) Mac'te WebKit'le dört iPhone boyunda oynandı; saydam düğmeler, kesilen eldiven, afişe binen ses düğmeleri düzeltildi. Yayına gönderilmedi, gerçek telefonda denenmedi.
+- 2026-12-29: Çizim notu, seyirciler, gerçek vuruş sesleri ve müzik eklendi. Windows'ta 29 test ve 6 tarayıcı turu geçti; sesleri Astra dinledi. iPhone simülatörü yerine (9 GB indirme istenmedi) Mac'te WebKit'le dört iPhone boyunda oynandı; saydam düğmeler, kesilen eldiven, afişe binen ses düğmeleri düzeltildi. Yayında; canlı adreste Windows ve WebKit turları geçti. Gerçek telefonda ve WhatsApp'ta denenmedi.
 - 2026-12-29: Yayında: https://sushikiddo.github.io/karalama-guresi/ . Linkle iki telefon, vurucu dövüş, huya göre laf ve hareket hazır. Canlı adreste 6 tarayıcı turu geçti; gerçek telefonda ve WhatsApp'ta denenmedi.
 - 2026-12-28: Dövüş yenilendi (kollar, eldivenler: a kırmızı, b mavi; yumruk, tekme, blok, baş üstüne atış, aparkat, süpürme). Göz boyu kafanın genişliğinden gelir; topuz, kulak, ponpon kafa sayılmaz. Kullanıcının görüşü bekleniyor.
 - 2026-12-28: 1. aşama (tek cihaz) hazır. Gerçek iPhone ve iPad'de denenmedi; "komik mi, çizmek rahat mı" sorusunun cevabı bekleniyor.
